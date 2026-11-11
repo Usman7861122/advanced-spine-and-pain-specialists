@@ -8,8 +8,10 @@ import Icon from '@components/ui/Icon.astro';
 interface Props {
   locations: { slug: string; name: string }[];
   label?: string;
+  /** If set (e.g. "/services/epidural-steroid-injections/"), pills link to <servicePath><office>/ instead of the office page. */
+  servicePath?: string;
 }
-const { locations, label = 'Available in' } = Astro.props;
+const { locations, label = 'Available in', servicePath } = Astro.props;
 ---
 
 {
@@ -21,7 +23,7 @@ const { locations, label = 'Available in' } = Astro.props;
         <>
           {i > 0 && <span class="text-white/40">&amp;</span>}
           <a
-            href={`/locations/${l.slug}/`}
+            href={servicePath ? `${servicePath}${l.slug}/` : `/locations/${l.slug}/`}
             class="rounded-full border border-white/25 px-3.5 py-1 text-white transition-colors hover:border-gold-light hover:text-gold-light"
           >
             {l.name}, TX

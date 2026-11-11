@@ -1,0 +1,20 @@
+---
+/**
+ * Office-specific condition page: /conditions/<slug>/<office>/ (e.g. /conditions/sciatica/the-woodlands/).
+ * Same content as the general page, focused on one office.
+ */
+import ConditionPage from '@components/sections/ConditionPage.astro';
+import { conditionGroups, locationsForCondition } from '@data/site';
+
+export function getStaticPaths() {
+  return conditionGroups.flatMap((g) =>
+    g.items.flatMap((c) =>
+      locationsForCondition(c.slug).map((l) => ({ params: { slug: c.slug, location: l.slug }, props: { condition: c, group: g, location: l } })),
+    ),
+  );
+}
+
+const { condition, group, location } = Astro.props;
+---
+
+<ConditionPage condition={condition} group={group} location={location} />

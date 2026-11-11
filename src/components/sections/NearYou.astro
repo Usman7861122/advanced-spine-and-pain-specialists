@@ -9,6 +9,10 @@ import { team, site, placeNames, inSentence } from '@data/site';
 interface Props {
   /** e.g. "Epidural steroid injections" or "Sciatica treatment" */
   topic: string;
+  /** Path of the general page, e.g. "/services/epidural-steroid-injections/". Cards link to <pagePath><office>/ (the office version of this page). */
+  pagePath?: string;
+  /** True on a single-office page: highlights the office name and links back to the general page. */
+  single?: boolean;
   locations: {
     slug: string;
     name: string;
@@ -19,7 +23,8 @@ interface Props {
     area: string;
   }[];
 }
-const { topic, locations } = Astro.props;
+const { topic, locations, pagePath, single = false } = Astro.props;
+const toServicePage = Boolean(pagePath && !single);
 const places = placeNames(locations);
 ---
 
@@ -30,11 +35,11 @@ const places = placeNames(locations);
         <div class="lg:col-span-5">
           <p class="eyebrow gold-rule text-gold">Near you</p>
           <h2 class="display mt-5 text-display-md text-ink">
-            {topic} in {places}
+            {topic} in <span class={single ? 'text-gold' : undefined}>{places}</span>
           </h2>
           <p class="mt-6 text-lg leading-relaxed">
             Looking for {inSentence(topic)} near you? Our board-certified team sees patients at
-            {locations.length > 1 ? ' two offices' : ' our office'} in {places}, serving{' '}
+            {locations.length > 1 ? ' two offices' : ' our office'} in <span class={single ? 'font-medium text-gold' : undefined}>{places}</span>, serving{' '}
             {locations.map((l) => l.area).join(', and ')}.
           </p>
           <div class="mt-8 flex flex-wrap gap-3">
@@ -51,6 +56,12 @@ const places = placeNames(locations);
               {site.phone}
             </a>
           </div>
+          {single && pagePath && (
+            <a href={pagePath} class="mt-6 inline-flex items-center gap-2 text-sm font-medium text-ink hover:text-gold">
+              See {topic} at all offices
+              <Icon name="arrow" class="h-4 w-4" />
+            </a>
+          )}
         </div>
 
         <ul class:list={['grid gap-5 lg:col-span-7', locations.length > 1 && 'sm:grid-cols-2']}>
@@ -58,7 +69,7 @@ const places = placeNames(locations);
             const people = l.providers.map((s) => team.find((p) => p.slug === s)).filter(Boolean) as typeof team;
             return (
               <li>
-                <a href={`/locations/${l.slug}/`} class="card-line hover-lift group flex h-full flex-col border border-line bg-white p-7">
+                <a href={toServicePage ? `${pagePath}${l.slug}/` : `/locations/${l.slug}/`} class="card-line hover-lift group flex h-full flex-col border border-line bg-white p-7">
                   <span class="flex h-10 w-10 items-center justify-center rounded-full bg-ink text-gold-light">
                     <Icon name="pin" class="h-4.5 w-4.5" />
                   </span>
@@ -75,7 +86,7 @@ const places = placeNames(locations);
                     With {people.map((p) => p.name.split(',')[0]).join(' & ')}
                   </span>
                   <span class="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-medium text-ink group-hover:text-gold">
-                    View {l.name} office
+                    {toServicePage ? `View ${topic} in ${l.name}` : `View ${l.name} office`}
                     <Icon name="arrow" class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                   </span>
                 </a>

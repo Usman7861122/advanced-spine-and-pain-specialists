@@ -1,0 +1,18 @@
+---
+/**
+ * Office-specific service page: /services/<slug>/<office>/ (e.g. /services/epidural-steroid-injections/the-woodlands/).
+ * Same content as the general page, focused on one office.
+ */
+import ServicePage from '@components/sections/ServicePage.astro';
+import { services, locationsForService } from '@data/site';
+
+export function getStaticPaths() {
+  return services.flatMap((s) =>
+    locationsForService(s.slug).map((l) => ({ params: { slug: s.slug, location: l.slug }, props: { service: s, location: l } })),
+  );
+}
+
+const { service, location } = Astro.props;
+---
+
+<ServicePage service={service} location={location} />

@@ -7,6 +7,8 @@ import { altFor } from '@data/site';
 
 interface Props {
   title: string;
+  /** Optional highlighted word(s) shown as "<title> in <accent>" (used for the office name on location pages). */
+  titleAccent?: string;
   eyebrow?: string;
   lede?: string;
   image?: string;
@@ -14,7 +16,7 @@ interface Props {
   position?: string;
 }
 
-const { title, eyebrow, lede, image, imageAlt = '', position = 'center 30%' } = Astro.props;
+const { title, titleAccent, eyebrow, lede, image, imageAlt = '', position = 'center 30%' } = Astro.props;
 ---
 
 <section data-dark class="relative isolate overflow-hidden bg-ink text-white">
@@ -40,7 +42,14 @@ const { title, eyebrow, lede, image, imageAlt = '', position = 'center 30%' } = 
   <Container class="pb-16 pt-36 md:pb-24 md:pt-48">
     <div class="max-w-3xl">
       {eyebrow && <p class="eyebrow gold-rule text-gold-light">{eyebrow}</p>}
-      <h1 class="display mt-5 text-display-lg">{title}</h1>
+      <h1 class="display mt-5 text-display-lg">
+        {title}
+        {titleAccent && (
+          <>
+            {" "}in <span class="text-gold-light">{titleAccent}</span>
+          </>
+        )}
+      </h1>
       {lede && <p class="mt-6 max-w-2xl text-lg leading-relaxed text-white/75">{lede}</p>}
       <slot />
     </div>
