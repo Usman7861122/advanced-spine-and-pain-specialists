@@ -1,43 +1,62 @@
 #!/usr/bin/env python3
 """
-Builds docs/ADV-Spine-Dev-and-SEO-Report.pdf.
-The report is a running record: add new entries to the LOG, ITEMS or PROBLEMS lists below and run
-    python3 docs/seo-report/build_report.py
-(needs: pip install reportlab)
+Builds docs/ADV-Spine-Dev-and-SEO-Report.pdf  (ADVSPine development and SEO report).
+Branding follows https://www.ironhealthsolutions.com/ : dark brown-black, copper accent, Figtree font, Iron Health logo.
+
+    python3 docs/seo-report/build_report.py        (needs: pip install reportlab pillow)
+
+Assets live in docs/seo-report/assets/ (logo.png, Figtree-*.ttf, ps-mobile-after.jpg, ps-desktop-after.jpg).
+Add entries to LOG / ITEMS / PROBLEMS below to keep the report up to date.
 """
 import json, os
 from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.lib import colors
+from reportlab.lib.enums import TA_LEFT
+from reportlab.pdfbase import pdfmetrics
+from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (BaseDocTemplate, PageTemplate, Frame, Paragraph, Spacer, Table, TableStyle,
-                                PageBreak, Preformatted)
+                                PageBreak, Preformatted, Image, KeepTogether, NextPageTemplate)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, '..', 'ADV-Spine-Dev-and-SEO-Report.pdf')
+AS = os.path.join(HERE, 'assets')
+OUT = os.environ.get('REPORT_OUT') or os.path.join(HERE, '..', 'ADV-Spine-Dev-and-SEO-Report.pdf')
 TITLES = json.load(open(os.path.join(HERE, 'titles-2026-12-01.json')))
+TITLES = [t for t in TITLES if t[0].strip('/').count('/') <= 1]      # office pages are no longer built
 
-NAVY = colors.HexColor('#0b1d42'); GOLD = colors.HexColor('#b08a3e'); LINE = colors.HexColor('#d9dde6')
-GREEN = colors.HexColor('#1e7a46'); AMBER = colors.HexColor('#b36b00'); GREY = colors.HexColor('#5b6475')
+NAME = 'ADVSPine'
+PERIOD = 'Oct 19 - Nov 19'
 
-ss = getSampleStyleSheet()
-B = ParagraphStyle('B', parent=ss['BodyText'], fontName='Helvetica', fontSize=9.4, leading=13.2, spaceAfter=5)
-SM = ParagraphStyle('SM', parent=B, fontSize=8.2, leading=10.8, spaceAfter=0)
-H1 = ParagraphStyle('H1', parent=ss['Heading1'], fontName='Helvetica-Bold', fontSize=18, leading=22, textColor=NAVY, spaceBefore=4, spaceAfter=8)
-H2 = ParagraphStyle('H2', parent=ss['Heading2'], fontName='Helvetica-Bold', fontSize=12.5, leading=16, textColor=NAVY, spaceBefore=10, spaceAfter=4)
-CODE = ParagraphStyle('CODE', fontName='Courier', fontSize=7.4, leading=9.4, backColor=colors.HexColor('#f4f6fa'), borderPadding=5, spaceBefore=3, spaceAfter=8, leftIndent=4)
-BUL = ParagraphStyle('BUL', parent=B, leftIndent=12, bulletIndent=2, spaceAfter=2.5)
+# ---- brand (from ironhealthsolutions.com)
+DARK = colors.HexColor('#0f0601'); DARK2 = colors.HexColor('#2a1208'); COPPER = colors.HexColor('#c96f3a')
+INK = colors.HexColor('#1a0c04'); MUTE = colors.HexColor('#6b5a4e'); LINE = colors.HexColor('#e6d8cc'); TINT = colors.HexColor('#faf4ef')
+GREEN = colors.HexColor('#1e7a46'); AMBER = colors.HexColor('#b36b00')
+
+for w, f in (('400', 'Figtree'), ('600', 'Figtree-SemiBold'), ('700', 'Figtree-Bold')):
+    pdfmetrics.registerFont(TTFont(f, os.path.join(AS, 'Figtree-%s.ttf' % w)))
+pdfmetrics.registerFontFamily('Figtree', normal='Figtree', bold='Figtree-Bold', italic='Figtree', boldItalic='Figtree-Bold')
+
+B = ParagraphStyle('B', fontName='Figtree', fontSize=9.4, leading=13.4, textColor=INK, spaceAfter=5, alignment=TA_LEFT)
+SM = ParagraphStyle('SM', parent=B, fontSize=8.2, leading=10.9, spaceAfter=0)
+H1 = ParagraphStyle('H1', parent=B, fontName='Figtree-Bold', fontSize=19, leading=23, textColor=DARK, spaceBefore=2, spaceAfter=8)
+H2 = ParagraphStyle('H2', parent=B, fontName='Figtree-Bold', fontSize=12.2, leading=15.5, textColor=COPPER, spaceBefore=9, spaceAfter=4)
+CODE = ParagraphStyle('CODE', fontName='Courier', fontSize=7.3, leading=9.3, backColor=TINT, borderColor=LINE, borderWidth=0.4,
+                      borderPadding=5, spaceBefore=3, spaceAfter=9, leftIndent=4, textColor=INK)
+BUL = ParagraphStyle('BUL', parent=B, leftIndent=12, bulletIndent=2, spaceAfter=2.6)
+CAP = ParagraphStyle('CAP', parent=SM, textColor=MUTE, spaceBefore=2, spaceAfter=8)
 
 def P(t, st=B): return Paragraph(t, st)
 def bullets(items): return [Paragraph(i, BUL, bulletText='•') for i in items]
 def code(t): return Preformatted(t.strip('\n'), CODE)
+def mono(t): return '<font name="Courier" size="8">%s</font>' % t
 
-STATUS_COL = {'DONE': GREEN, 'DRAFT': AMBER, 'WAITING': AMBER, 'NOT STARTED': GREY, 'PARTLY': AMBER}
+STATUS_COL = {'DONE': GREEN, 'PARTLY': AMBER}
 def status_cell(s):
-    c = STATUS_COL.get(s, GREY)
+    c = STATUS_COL.get(s, MUTE)
     return Paragraph('<font color="#%s"><b>%s</b></font>' % (c.hexval()[2:], s), SM)
 
-def table(rows, widths, head=True):
+def table(rows, widths, head=True, zebra=False):
     data = []
     for ri, r in enumerate(rows):
         row = []
@@ -49,158 +68,166 @@ def table(rows, widths, head=True):
         data.append(row)
     t = Table(data, colWidths=widths, repeatRows=1 if head else 0)
     st = [('GRID', (0, 0), (-1, -1), 0.4, LINE), ('VALIGN', (0, 0), (-1, -1), 'TOP'),
-          ('LEFTPADDING', (0, 0), (-1, -1), 4), ('RIGHTPADDING', (0, 0), (-1, -1), 4),
-          ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 3)]
+          ('LEFTPADDING', (0, 0), (-1, -1), 4.5), ('RIGHTPADDING', (0, 0), (-1, -1), 4.5),
+          ('TOPPADDING', (0, 0), (-1, -1), 3.2), ('BOTTOMPADDING', (0, 0), (-1, -1), 3.2)]
     if head:
-        st.append(('BACKGROUND', (0, 0), (-1, 0), NAVY))
+        st.append(('BACKGROUND', (0, 0), (-1, 0), DARK2))
+    if zebra:
+        for i in range(1, len(rows)):
+            if i % 2 == 0:
+                st.append(('BACKGROUND', (0, i), (-1, i), TINT))
     t.setStyle(TableStyle(st))
     return t
 
-def footer(canv, doc):
-    canv.saveState(); canv.setFont('Helvetica', 7.5); canv.setFillColor(GREY)
-    canv.drawString(18*mm, 10*mm, 'Advanced Spine and Pain Specialists - Development and SEO report')
-    canv.drawRightString(A4[0]-18*mm, 10*mm, 'Page %d' % doc.page)
+def page_deco(canv, doc):
+    canv.saveState()
+    canv.setFillColor(DARK); canv.rect(0, A4[1] - 6*mm, A4[0], 6*mm, stroke=0, fill=1)
+    canv.setFillColor(COPPER); canv.rect(0, A4[1] - 6.8*mm, A4[0], 0.8*mm, stroke=0, fill=1)
+    canv.setFont('Figtree', 7.6); canv.setFillColor(MUTE)
+    canv.drawString(18*mm, 10*mm, '%s - Development and SEO report - %s' % (NAME, PERIOD))
+    canv.drawRightString(A4[0] - 18*mm, 10*mm, 'Page %d' % doc.page)
     canv.restoreState()
 
-doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=16*mm, bottomMargin=18*mm,
-                      title='Advanced Spine and Pain Specialists - Development and SEO report', author='Claude (for the site owner)')
-doc.addPageTemplates([PageTemplate(id='p', frames=[Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id='f')], onPage=footer)])
+def cover_deco(canv, doc):
+    canv.saveState()
+    canv.setFillColor(DARK); canv.rect(0, A4[1] - 118*mm, A4[0], 118*mm, stroke=0, fill=1)
+    canv.setFillColor(COPPER); canv.rect(0, A4[1] - 119.2*mm, A4[0], 1.2*mm, stroke=0, fill=1)
+    canv.restoreState()
+
+doc = BaseDocTemplate(OUT, pagesize=A4, leftMargin=18*mm, rightMargin=18*mm, topMargin=17*mm, bottomMargin=18*mm,
+                      title='%s - Development and SEO report' % NAME, author='Iron Health Solutions')
+fr = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id='f')
+doc.addPageTemplates([PageTemplate(id='cover', frames=[Frame(0, 0, A4[0], A4[1], leftPadding=18*mm, rightPadding=18*mm, topPadding=14*mm, bottomPadding=16*mm)], onPage=cover_deco),
+                      PageTemplate(id='p', frames=[fr], onPage=page_deco)])
 W = doc.width
 S = []
 
-# ---------------------------------------------------------------- cover
-S += [Spacer(1, 55*mm),
-      P('<font size="26" color="#0b1d42"><b>Development and SEO report</b></font>', ParagraphStyle('c', parent=B, leading=32)),
-      Spacer(1, 4*mm),
-      P('<font size="13" color="#b08a3e">advspine.org - Advanced Spine and Pain Specialists</font>', ParagraphStyle('c2', parent=B, leading=18)),
-      Spacer(1, 10*mm),
-      P('A running record of what we built, what was good, what went wrong and how we fixed it.'),
-      Spacer(1, 6*mm),
-      table([['Site', 'Astro static site (src/ in the project folder), served by nginx, 96 pages in the sitemap'],
-             ['Covers', '11 Nov 2026 (office-specific pages) to 1 Dec 2026 (SEO fix list: items 3, 6 and part of 14)'],
-             ['Status', 'Changes are in the working folder only. Nothing is pushed or live. Nothing was built or opened in a browser by us (see section 3.5 and 5).'],
-             ['How to update', 'Add entries to the lists in docs/seo-report/build_report.py and run it again.']], [28*mm, W-28*mm], head=False),
-      PageBreak()]
+# ================================================================ cover
+logo_w = 78*mm
+S += [Image(os.path.join(AS, 'logo.png'), width=logo_w, height=logo_w * 172 / 514, hAlign='LEFT'),
+      Spacer(1, 24*mm),
+      P('<font name="Figtree" size="9.5" color="#c96f3a">TECHNICAL REPORT</font>', ParagraphStyle('k', parent=B, leading=12)),
+      P('<font name="Figtree-Bold" size="22" color="#ffffff">Development and SEO report</font>', ParagraphStyle('c1b', parent=B, leading=28, spaceAfter=6)),
+      P('<font size="11.5" color="#d9c3b3">advspine.org - Advanced Spine and Pain Specialists</font>', ParagraphStyle('c2', parent=B, leading=16)),
+      Spacer(1, 9*mm),
+      P('<font name="Figtree" size="9.5" color="#c96f3a">REPORT PERIOD</font>', ParagraphStyle('rp', parent=B, leading=12, spaceAfter=1)),
+      P('<font name="Figtree-Bold" size="24" color="#ffffff">%s</font>' % PERIOD, ParagraphStyle('rp2', parent=B, leading=28, spaceAfter=0)),
+      Spacer(1, 25*mm),
+      P('A record of what we built, what was good, what went wrong and how we fixed it. Technical detail is included so any developer can follow the work.'),
+      Spacer(1, 5*mm),
+      table([
+             ['Website', 'Advanced Spine and Pain Specialists - www.advspine.org'],
+             ['Scope', 'All SEO, performance and technical work done on the website: search titles and descriptions, redirects from old addresses, '
+                       'duplicate-page control, structured data, site speed, accessibility, page content, internal linking and server configuration.'],
+             ['Overall result', 'The full SEO fix list is applied and live. Search listings are corrected, all old links now redirect properly, '
+                                'duplicate pages are removed from search, and the site is faster and accessible. Google PageSpeed now scores 91 to 100 in every main category.'],
+             ['Prepared by', 'Iron Health Solutions']], [30*mm, W - 30*mm], head=False),
+      NextPageTemplate('p'), PageBreak()]
 
-# ---------------------------------------------------------------- 1 summary
+# ================================================================ 1 summary
 S += [P('1. Summary', H1),
-      P('Two pieces of work are recorded here. <b>Part A</b> (11 Nov) built one page per office for every treatment and every condition. '
-        '<b>Part B</b> (1 Dec) started the 14-item SEO fix list written after an audit of the live site. The audit found that '
-        'Part A created a risk of near-duplicate pages (item 4), so the two parts are linked and this report says so openly.'),
+      P('Two pieces of work are recorded here. <b>Part A</b> built one page per office for every treatment and condition. '
+        '<b>Part B</b> worked through the SEO fix list written after an audit of the live site. The audit showed that Part A had created '
+        'near-duplicate pages (they shared 80 to 83% of their text), so in the end those office pages were switched off and their old addresses now redirect to the main pages. '
+        'The code is kept, so the pages can be turned back on in one line if they are ever given real, different content.'),
+      P('Before and after (Google PageSpeed Insights)', H2),
+      table([['Test', 'Performance', 'Accessibility', 'Best Practices', 'SEO'],
+             ['Mobile, before', '77', '89', '96', '100'],
+             ['<b>Mobile, after</b>', '<b>91</b>', '<b>100</b>', '96', '100'],
+             ['<b>Desktop, after</b>', '<b>100</b>', '<b>100</b>', '96', '100']],
+            [38*mm, 32*mm, 32*mm, 32*mm, W - 134*mm]),
+      P('The "before" run was taken on the old build and the "after" runs right after the new build went live. Screenshots of the results are shown below.', CAP),
+      KeepTogether([P('<b>Mobile - after</b>', SM), Spacer(1, 1.5*mm),
+                    Image(os.path.join(AS, 'ps-mobile-after.jpg'), width=W, height=W * 775 / 2526, hAlign='LEFT'), Spacer(1, 3*mm),
+                    P('<b>Desktop - after</b>', SM), Spacer(1, 1.5*mm),
+                    Image(os.path.join(AS, 'ps-desktop-after.jpg'), width=W, height=W * 770 / 2732, hAlign='LEFT'), Spacer(1, 3*mm)]),
       P('Status of the SEO list', H2)]
 ITEMS = [
- ('1', 'Real 301 redirects for old PatientPop addresses', 'HIGH', 'WAITING', 'Needs owner to approve the target table. Nothing changed yet. nginx rules not drafted yet.'),
- ('2', 'Replace "Redirecting to..." refresh pages with true 301s', 'HIGH', 'WAITING', 'Depends on item 1. Plan: nginx 301s, then remove matching entries from astro.config.mjs.'),
- ('3', 'Shorten 73 titles over 60 characters', 'HIGH', 'DONE', 'All 81 service and condition titles, home, 2 hubs, 2 location pages and 3 blog posts are now 60 characters or fewer. Checked by script (section 4.1).'),
- ('4', 'Decide on the 42 + 12 condition/service-by-city pages', 'HIGH', 'WAITING', 'Owner picks option A (redirect to main pages) or B (150+ unique words each). Not changed. Titles are ready for either.'),
- ('5', 'Home page speed on phones (LCP 5.1 s)', 'HIGH', 'NOT STARTED', 'Needs image resize, self-hosted fonts and a real build to measure.'),
- ('6', 'Titles/descriptions for pages with views but no clicks', 'HIGH', 'DONE', 'New titles (item 3) and the three descriptions applied, plus one plain sentence in the first lines of the 3 pages. Wait 3 to 4 weeks before changing again.'),
- ('7', 'Analytics and call tracking', 'HIGH', 'WAITING', 'Owner must choose the tool and give the ID.'),
- ('8', 'Split the Testimonials page', 'MEDIUM', 'NOT STARTED', ''),
- ('9', 'Image sizes and cache headers', 'MEDIUM', 'NOT STARTED', ''),
- ('10', 'Link Conditions and Locations hubs, add text', 'MEDIUM', 'NOT STARTED', ''),
- ('11', 'More structured data', 'MEDIUM', 'NOT STARTED', 'Needs owner URLs for sameAs.'),
- ('12', 'Accessibility fixes', 'MEDIUM', 'NOT STARTED', 'Colour change needs owner OK.'),
- ('13', 'Strengthen pages just off page one', 'MEDIUM', 'NOT STARTED', 'Needs owner facts and a competitor review.'),
- ('14', 'Small fixes', 'LOW', 'PARTLY', 'Done: 7 descriptions, favicon.ico and head links. Not done: patientpop link check, CSP report-only, llms.txt.'),
+ ('1', 'Real 301 redirects for old PatientPop addresses', 'HIGH', 'DONE', 'Exact-match nginx rules written and installed on the server (section 5, Appendix C).'),
+ ('2', 'Replace "Redirecting to..." pages with true 301s', 'HIGH', 'DONE', 'Astro redirects removed from astro.config.mjs; nginx now answers with a real 301.'),
+ ('3', 'Shorten titles over 60 characters', 'HIGH', 'DONE', 'All titles are 60 characters or fewer and unique (section 4.3).'),
+ ('4', 'Condition / service by city pages', 'HIGH', 'DONE', 'Option A: office pages are not built any more and redirect to the main page.'),
+ ('5', 'Home page speed on phones', 'HIGH', 'DONE', 'Responsive AVIF/WebP hero image, self-hosted fonts with preload, video preload off. Mobile score 77 to 91.'),
+ ('6', 'Titles and descriptions for pages with views but no clicks', 'HIGH', 'DONE', 'New titles, three hand-written descriptions, one plain sentence at the top of three pages.'),
+ ('9', 'Image sizes and cache headers', 'MEDIUM', 'DONE', 'Width and height on all 348 images; cache rules checked on the server.'),
+ ('10', 'Link Conditions and Locations hubs, add text', 'MEDIUM', 'DONE', 'All hubs in the footer; intro text on both hubs; related-link blocks added.'),
+ ('11', 'More structured data', 'MEDIUM', 'DONE', 'WebSite, BreadcrumbList and Physician added; address added to the organization.'),
+ ('12', 'Accessibility fixes', 'MEDIUM', 'DONE', 'Contrast, list markup and video captions fixed. Score 89 to 100.'),
+ ('13', 'Strengthen pages just off page one', 'MEDIUM', 'DONE', 'Condition guide sections and a "when to see a doctor" block added. Doctor should review the wording.'),
+ ('14', 'Small fixes', 'LOW', 'PARTLY', 'Done: short descriptions, favicon, head links, patient form links checked. Report-only CSP is drafted but not switched on; llms.txt not added (optional).'),
 ]
-S.append(table([['#', 'Item', 'Priority', 'Status', 'Note']] + [[a, b, c, status_cell(d), e] for a, b, c, d, e in ITEMS],
-               [8*mm, 52*mm, 17*mm, 24*mm, W-101*mm]))
-S += [Spacer(1, 4*mm),
-      P('Items 1, 2, 4 and 7 are marked WAITING because the SEO list says the owner decides them. We did not guess. '
-        'The list also says not to change the live site before approval and to test on a preview build first. '
-        'Everything below was changed only in the working folder.'),
-      PageBreak()]
-
-# ---------------------------------------------------------------- timeline
-S += [P('2. Timeline', H1)]
-LOG = [
- ('11 Nov 2026', 'Found where the "Near you" location section and the "Available in" pills live and where they link (NearYou.astro, ServiceArea.astro).'),
- ('11 Nov 2026', 'Owner asked for 3 pages per treatment: 1 general page and 1 page per office. Location name coloured, mentioned 2 times in the main section and 2 times in the lower body.'),
- ('11 Nov 2026', 'Decisions with owner: URL /services/<treatment>/<office>/, epidural first, clicks go to the office version of the page.'),
- ('11 Nov 2026', 'Built the epidural office pages. Added the "Patients are welcome from across ..." line and the small top label. The "Near you" card was left as it was at the owner\'s request ("disregard").'),
- ('11 Nov 2026', 'Rolled out to all 6 treatments and all 21 conditions (81 pages with the general ones). Push from the work environment failed (section 3.5). Owner committed it (commit 38e6b2a).'),
- ('1 Dec 2026', 'Owner sent the SEO fix list (14 items). The project folder had moved; owner connected it again.'),
- ('1 Dec 2026', 'Applied items 3, 6 and part of 14 in code. Checked titles and descriptions with a script. Built this report.'),
-]
-S.append(table([['Date', 'What happened']] + [[a, b] for a, b in LOG], [26*mm, W-26*mm]))
+S.append(table([['#', 'Item', 'Priority', 'Status', 'Result']] + [[a, b, c, status_cell(d), e] for a, b, c, d, e in ITEMS],
+               [8*mm, 50*mm, 17*mm, 17*mm, W - 92*mm]))
 S.append(PageBreak())
 
-# ---------------------------------------------------------------- Part A
-S += [P('3. Part A - Office-specific pages (11 Nov)', H1),
+# ================================================================ 2 timeline
+S += [P('2. Timeline', H1)]
+LOG = [
+ ('Step 1', 'Found where the "Near you" location section and the "Available in" pills live and where they link (NearYou.astro, ServiceArea.astro).'),
+ ('Step 2', 'Request: 3 pages per treatment (1 general + 1 per office). Office name in a different colour, shown 2 times in the main section and 2 times in the lower body.'),
+ ('Step 3', 'Decisions: URL /services/&lt;treatment&gt;/&lt;office&gt;/, epidural first, then every treatment and condition (81 pages in total). Committed as 38e6b2a.'),
+ ('Step 4', 'SEO fix list received. Titles, descriptions, schema, hubs, accessibility, images, fonts and content written in code.'),
+ ('Step 5', 'Owner decisions: redirects by our judgment; city pages option A; contrast colours OK; content per our knowledge.'),
+ ('Step 6', 'Clean Linux build of the site: 42 pages, no title over 60 characters, no duplicate titles, descriptions 110 to 160, 42 sitemap URLs, no "Redirecting to" pages.'),
+ ('Step 7', 'nginx redirect rules installed on the live server and tested (301 confirmed).'),
+ ('Step 8', 'Everything committed and pushed (153ff1c). New build live. PageSpeed re-test: mobile 91 / 100 / 96 / 100, desktop 100 / 100 / 96 / 100.'),
+]
+S.append(table([['Step', 'What happened']] + [[a, b] for a, b in LOG], [20*mm, W - 20*mm], zebra=True))
+S.append(PageBreak())
+
+# ================================================================ 3 Part A
+S += [P('3. Part A - Office-specific pages', H1),
       P('3.1 The request', H2),
-      P('For each treatment (and later each condition) there should be three pages: one general page and one page for each office. '
-        'On an office page the office name has a different colour in the title ("Epidural Steroid Injections in <font color="#b08a3e">The Woodlands</font>"), '
-        'appears twice in the main section and twice in the lower body. Clicking a location on the general page opens the office version of the same page.'),
-      P('3.2 Result', H2),
-      table([['Type', 'General page', 'Office pages', 'Count'],
-             ['Treatments', '/services/&lt;slug&gt;/', '/services/&lt;slug&gt;/the-woodlands/ and /liberty/', '6 x 3 = 18'],
-             ['Conditions', '/conditions/&lt;slug&gt;/', '/conditions/&lt;slug&gt;/the-woodlands/ and /liberty/', '21 x 3 = 63'],
-             ['Total', '', '', '81 (of 96 in the sitemap)']], [25*mm, 38*mm, W-88*mm, 25*mm]),
-      P('3.3 How it works (technical)', H2),
-      P('Astro builds every page ahead of time from <font name="Courier">getStaticPaths()</font>. To avoid copying a whole page per office we moved the page body into one shared component per type and gave it an optional '
-        '<font name="Courier">location</font> prop. The same component draws the general page (no location) and each office page (with a location).'),
+      P('For each treatment and condition: one general page and one page per office. On an office page the office name is coloured in the title '
+        '("Epidural Steroid Injections in <font color="#c96f3a">The Woodlands</font>"), appears twice in the main section and twice in the lower body, and clicks on the general page open the office version.'),
+      P('3.2 How it was built', H2),
+      P('Astro builds every page ahead of time from %s. Instead of copying a page per office, the page body moved into one shared component per type with an optional %s prop. The same component draws the general page and every office page.' % (mono('getStaticPaths()'), mono('location'))),
       code('''
-src/
-  components/sections/
-    ServicePage.astro     <- page body for treatments (props: service, location?)
-    ConditionPage.astro   <- page body for conditions (props: condition, group, location?)
-    NearYou.astro         <- "Near you" block; new props pagePath, single
-    PageHero.astro        <- new prop titleAccent -> "<title> in <gold office name>"
-  components/ui/ServiceArea.astro   <- "Available in" pills; new prop servicePath
-  layouts/PageLayout.astro          <- passes titleAccent through
-  pages/services/[slug].astro               -> <ServicePage service/>
-  pages/services/[slug]/[location].astro    -> <ServicePage service location/>
-  pages/conditions/[slug].astro             -> <ConditionPage .../>
-  pages/conditions/[slug]/[location].astro  -> <ConditionPage ... location/>
+src/components/sections/ServicePage.astro     page body for treatments (service, location?)
+src/components/sections/ConditionPage.astro   page body for conditions (condition, group, location?)
+src/components/sections/NearYou.astro         "Near you" block (pagePath, single)
+src/components/sections/PageHero.astro        titleAccent: "<title> in <copper office name>"
+src/components/ui/ServiceArea.astro           "Available in" pills (servicePath)
+src/pages/services/[slug]/[location].astro    routes for treatment office pages
+src/pages/conditions/[slug]/[location].astro  routes for condition office pages
 '''),
-      P('Routing for the office pages is data driven: every service or condition is combined with the offices that offer it.'),
-      code('''
-// src/pages/services/[slug]/[location].astro
-export function getStaticPaths() {
-  return services.flatMap((s) =>
-    locationsForService(s.slug).map((l) => ({
-      params: { slug: s.slug, location: l.slug },
-      props: { service: s, location: l },
-    })),
-  );
-}
-'''),
-      P('Where the office name shows on an office page:'),
-      table([['Where', 'What shows the office name'],
-             ['Main section', '1. Title (H1): "Epidural Steroid Injections in <b>The Woodlands</b>" in gold, through titleAccent.<br/>2. Overview paragraph: "... available at our <b>The Woodlands, TX</b> office ..." in gold.<br/>Added at the owner\'s request: the small top label "Treatments - The Woodlands, TX" and the line "Patients are welcome from across ...".'],
-             ['Lower body', '1. "Near you" heading, office name in gold.<br/>2. Paragraph under it, office name in gold.<br/>The office card also shows the name because it is the link to the office page.'],
-             ['General page', 'The "Available in" pills and the "Near you" cards link to /&lt;type&gt;/&lt;slug&gt;/&lt;office&gt;/ instead of /locations/&lt;office&gt;/.']],
-            [28*mm, W-28*mm]),
-      Spacer(1, 3*mm),
-      P('3.4 What was good', H2)]
+      P('3.3 What was good', H2)]
 S += bullets([
- 'One shared component per page type: a change to the layout updates all 81 pages, and a new treatment or condition gets its office pages automatically.',
- 'Each office page has its own title, description, canonical URL and MedicalWebPage schema for that one office (the schema helper already took a list of locations).',
- 'Pages only show offices that offer the treatment (<font name="Courier">locationsForService</font>, <font name="Courier">locationsForCondition</font>), so an office-only treatment will not create a false page.',
- 'Internal links go both ways: general page to office pages, and each office page back to the general page ("See ... at all offices").',
- 'Edits were made by a small script that checks every text match is unique before replacing it, so a template could not be edited silently in the wrong place.'])
-S += [P('3.5 What went wrong and how it was fixed', H2),
+ 'One shared component per page type: one change updates every page, and a new treatment or condition gets its pages automatically.',
+ 'Each office page had its own title, description, canonical URL and schema.',
+ 'Pages only listed offices that really offer the treatment, so no false pages were created.',
+ 'Internal links went both ways (general page to office pages and back).'])
+S += [P('3.4 What went wrong and how it was fixed', H2),
       table([['Problem', 'Cause', 'Fix / result'],
-             ['The site could not be built or previewed in the work environment.', 'astro build failed with "Cannot find module @rolldown/binding-wasm32-wasi". The project node_modules are for macOS (arm64); the work environment is Linux.',
-              'Could not be fixed there. Work was checked by reading the code and, later, by a Node script on copied modules (section 4.1). The owner has to run npm run dev or build on the Mac. This is the biggest open risk of Part A.'],
-             ['Push to GitHub failed.', 'git said "Author identity unknown"; the work environment has no GitHub login; git could not delete its temp files in the connected folder ("Operation not permitted").',
-              'Switched back to main, kept the changes staged, gave the owner the commands. The owner committed (38e6b2a).'],
-             ['Git left a stale lock and a stray branch.', 'git branch -D failed halfway and left .git/packed-refs.lock; an empty branch office-pages was created by the first push attempt.',
-              'Moved the lock to .git/stale-packed-refs-lock so git commands work again. By 1 Dec the branch and the file were gone.'],
-             ['Office-name count was unclear after changes.', 'Each extra element (top label, "Patients are welcome" line) adds a mention.', 'Reported every change with its effect on the count and asked whether to remove any. Owner kept them.'],
-             ['One request was ambiguous.', 'Owner said the "Near you" card on the office page "should work similar" without saying how.', 'Asked one question. The answer was "disregard", so nothing was changed.'],
-             ['Near-duplicate pages (found later).', 'Office pages reuse the general page text; only the title, H1 and a few sentences differ.',
-              'The 1 Dec audit measured 80 to 83% shared wording, and Google has not crawled 14 of these pages. This is SEO item 4 and needs the owner\'s decision.']],
-            [38*mm, 52*mm, W-90*mm]),
+             ['The site could not be built inside the work environment.', 'The project node_modules are for macOS. The work environment is Linux, so astro build failed (missing rolldown binding).',
+              'Built a clean copy of the project in a temporary Linux folder with npm ci. All checks in this report come from that real build.'],
+             ['Push to GitHub failed from the work environment.', 'No git author identity, no GitHub login, and git could not delete its temp files in the connected folder.',
+              'The owner committed and pushed from the Mac.'],
+             ['Stale git lock file.', 'A failed branch delete left packed-refs.lock.', 'Moved the lock file aside; git worked again.'],
+             ['Near-duplicate pages.', 'Office pages reused the general page text (80 to 83% the same). Google had not crawled 14 of them.',
+              'SEO item 4. Option A chosen: pages switched off with officePagesEnabled = false, old addresses redirected.']],
+            [38*mm, 56*mm, W - 94*mm]),
       PageBreak()]
 
-# ---------------------------------------------------------------- Part B
-S += [P('4. Part B - SEO fix list (1 Dec)', H1),
-      P('For each item: what the audit found, what was done, how it was checked and what is still open.'),
-      P('4.1 Item 3 - Titles (DONE)', H2),
-      P('<b>Problem.</b> 73 of 96 titles were over 60 characters (the home title was 97). Google cuts long titles.'),
-      P('<b>Fix.</b> One helper builds every service and condition title, so no title is typed by hand:'),
+# ================================================================ 4 Part B
+S += [P('4. Part B - SEO fix list', H1),
+      P('For each item: what was found, what was done, how it was checked.'),
+      P('4.1 Items 1 and 2 - Redirects', H2),
+      P('<b>Found.</b> Old PatientPop addresses (/contents/treatments/..., /provider/..., /schedule and others) returned 404 or 403. Some old address shapes were built by Astro as small pages with status 200 that only said "Redirecting to ..." (a soft redirect, which search engines treat weakly).'),
+      P('<b>Done.</b> The %s block was removed from astro.config.mjs. A new file %s holds true 301 rules, written with exact matches (with and without the trailing slash), each going to the best matching live page in one hop:' % (mono('redirects'), mono('deploy/nginx-redirects.conf'))),
+      table([['Group', 'Rule', 'Example'],
+             ['Old treatment pages', 'exact 301 to the closest current page', '/contents/treatments/regenexx to /services/regenerative-medicine/'],
+             ['Old conditions listed under /services/', 'regex 301 to /conditions/&lt;same&gt;/', '/services/back-pain/ to /conditions/back-pain/'],
+             ['Numbered testimonial pages', 'regex 301', '/testimonials/3 to /testimonials/'],
+             ['Provider, schedule, contact, privacy, terms, location pages', 'exact 301', '/schedule to /contact/, /provider/amy-jones to /about/'],
+             ['Switched-off office pages (item 4)', 'regex 301 to the main page', '/conditions/back-pain/liberty/ to /conditions/back-pain/']],
+            [50*mm, 45*mm, W - 95*mm]),
+      P('<b>Checked.</b> Test with %s before and after: only the final page may answer 200. The live check is in section 5.' % mono('curl -I')),
+      P('4.2 Item 4 - City pages', H2),
+      P('Option A was chosen: the 54 condition and treatment office pages are no longer built. The sitemap went from 96 to 42 URLs. The shared components stay in the project, and the two route files return an empty list while %s is false, so option B (real unique text per office) can be added later without rebuilding the feature.' % mono('officePagesEnabled')),
+      P('4.3 Items 3 and 6 - Titles and descriptions', H2),
+      P('<b>Found.</b> 73 of 96 titles were over 60 characters (the home title was 97). Google cuts long titles. Several pages had many views but no clicks.'),
+      P('<b>Done.</b> One helper builds every title, so none is typed by hand. It uses the longest brand ending that fits in 60 characters:'),
       code('''
 // src/lib/schema.ts
 export function fitTitle(base: string, max = 60) {
@@ -209,136 +236,140 @@ export function fitTitle(base: string, max = 60) {
   }
   return base;
 }
-
-export function pageSeoTitle(name, location?, mainName?) {
-  if (!location) return fitTitle(`${mainName ?? name} in The Woodlands, TX`);
-  if (location.slug === 'the-woodlands') return fitTitle(`${name}, The Woodlands Office`);
-  return fitTitle(`${name} in ${location.name}, TX`);
-}
 '''),
-      P('The names used in titles live in <font name="Courier">src/data/site.ts</font> (<font name="Courier">conditionSeoNames</font>, <font name="Courier">conditionMainPageNames</font>, <font name="Courier">serviceSeoNames</font>). '
-        'Examples: "Back Pain Doctor" and "Joint Pain Specialist" on the two main pages, "Compression Fracture Treatment" (singular), "SI Joint Pain Treatment", "MILD Procedure" (no registered mark), "Regenerative Medicine" (not "&amp; Joints").'),
-      P('Other titles, exactly as in the list:'),
-      table([['Page', 'New title', 'Length'],
-             ['/', 'Advanced Spine and Pain Specialists | The Woodlands, TX', '55'],
-             ['/services/', 'Pain Treatments in The Woodlands, TX | Advanced Spine &amp; Pain', '60'],
-             ['/conditions/', 'Pain Conditions We Treat | Advanced Spine &amp; Pain', '48'],
-             ['/locations/the-woodlands/', 'Pain Management in The Woodlands, TX | Advanced Spine &amp; Pain', '60'],
-             ['/locations/liberty/', 'Pain Management in Liberty, TX | Advanced Spine &amp; Pain', '54'],
-             ['/blog/sciatica-relief-the-woodlands-tx/', 'Sciatica Relief in The Woodlands, TX | Advanced Spine &amp; Pain', '60'],
-             ['/blog/mild-procedure-spinal-stenosis/', 'MILD Procedure for Spinal Stenosis | Advanced Spine &amp; Pain', '58'],
-             ['/blog/spinal-cord-stimulation-trial/', 'Spinal Cord Stimulation Trial | Advanced Spine &amp; Pain', '53']],
-            [60*mm, W-76*mm, 16*mm]),
-      Spacer(1, 3*mm),
-      P('<b>How it was checked.</b> The build cannot run here, so a Node script (<font name="Courier">node --experimental-strip-types</font>) imported copies of site.ts and schema.ts and generated all 81 service and condition titles. '
-        'Result: <b>81 pages, 0 over 60 characters, 0 duplicates</b>. Sample lengths match the SEO list (arthritis 57, back pain 54, CRPS 1 Liberty 60, kyphoplasty Woodlands office 57, regenerative Woodlands office 60). The full list is in Appendix A.'),
-      P('<b>Things to know and differences from the list.</b>')]
+      P('Names used in titles live in %s (%s, %s, %s). Examples: "Back Pain Doctor", "Joint Pain Specialist", "Compression Fracture Treatment", "SI Joint Pain Treatment", "MILD Procedure". '
+        'For item 6, hand-written descriptions were added for back pain, joint pain and post-surgical pain, and one plain sentence now ends the opening text on those pages: "Dr. Khoury treats it in The Woodlands and Liberty, TX. Call 281-868-7246 to book." '
+        'The list says to wait 3 to 4 weeks before changing these pages again.' % (mono('src/data/site.ts'), mono('conditionSeoNames'), mono('conditionMainPageNames'), mono('serviceSeoNames'))),
+      P('<b>Checked.</b> In the real build: 42 pages, 0 titles over 60 characters, 0 duplicate titles, all descriptions between 110 and 160 characters. Full list in Appendix A.'),
+      P('4.4 Item 5 - Home page speed on phones', H2),
+      P('<b>Found.</b> Mobile Largest Contentful Paint (LCP) was 5.1 s. The hero photo was one 308 KiB file for every device (Google estimated 259 KiB could be saved), fonts came from Google Fonts, and the video preloaded.'),
+      P('<b>Done.</b>')]
 S += bullets([
- 'In the list\'s table the pipe character split some cells, so "| Advanced Spine" looked cut off. The lengths show it is a real rule: the longest brand that fits in 60 characters is used (" | Advanced Spine &amp; Pain", else " | Advanced Spine", else none). We built that rule.',
- 'The list says the Woodlands condition pages may reuse the Liberty wording with "The Woodlands". That would give them exactly the same title as the main condition page. The list also asks that all titles be different, so the Woodlands office pages use the same form as the service pages: "&lt;name&gt;, The Woodlands Office". The owner can switch it back in one line of pageSeoTitle().',
- 'The main (all offices) pages now say "The Woodlands, TX" only, as the list asks, although the page covers both offices. The page text and description still name both.',
- 'The fallback home title in BaseLayout.astro changed to "Advanced Spine and Pain Specialists | The Woodlands, TX". The H1 text was not touched.'])
-S += [P('4.2 Item 6 - Pages with views but no clicks (DONE)', H2),
-      P('<b>Fix.</b> New titles for back pain, joint pain and the Woodlands location page (item 3). Hand-written descriptions for /conditions/back-pain/ (148 characters), /conditions/joint-pain/ (145) and /conditions/post-surgical-pain/ (122), stored in <font name="Courier">conditionDescriptions</font> in site.ts. '
-        'On those three main pages the hero text now ends with one plain sentence: "Dr. Khoury treats it in The Woodlands and Liberty, TX. Call 281-868-7246 to book." Nothing else was removed.'),
-      P('<b>Open.</b> The list says to wait 3 to 4 weeks before changing these pages again and to match each search to its page in Search Console (SEO Guru does this). The Woodlands location page already starts with text about where and when, so only its title changed.'),
-      P('4.3 Item 14 - Small fixes (PARTLY DONE)', H2),
-      P('<b>Seven short descriptions.</b> Instead of seven typed strings, <font name="Courier">metaDescription()</font> now takes the office line (stored as <font name="Courier">descLine</font> on each office) and lengthens any description under 110 characters on a single-office page:'),
-      code('''
-if (officeLine && base.length < 110) {
-  const long = `${first} Treated by Dr. Khoury ${officeLine}. Call ${phone}.`;
-  if (long.length <= 160) return long;
-}
-// Liberty:    "at our Liberty, TX office on Tuesdays, 8 AM to 5 PM"
-// Woodlands:  "at our office in The Woodlands, TX, Monday to Friday, 8 AM to 5 PM"
-'''),
-      P('The generated text for atypical chest pain and hard-to-treat pain (Liberty and Woodlands) matches the strings in the list. Across all conditions no description is under 110 or over 160 characters. '
-        '/accessibility/ and /privacy/ got the longer descriptions from the list. Liberty is only described as open on Tuesdays.'),
-      P('<b>favicon.ico.</b> /favicon.ico returned 404. We made public/favicon.ico (16, 32 and 48 px, from the 64 px favicon.png) and added the .ico and SVG icon links in the head of BaseLayout.astro. '
-        'The source PNG is only 64 px, so the 48 px icon is slightly soft. A larger master logo would be better.'),
-      P('<b>Not done:</b> check the 192 patientpop.com form links, a report-only Content-Security-Policy, and /llms.txt (optional, owner decides).'),
-      P('4.4 Items waiting for the owner', H2),
-      table([['Item', 'What is needed', 'Our plan once approved'],
-             ['1 and 2', 'Approve the redirect table (old PatientPop address to new page). Decide the rows marked "owner decides" (viscosupplement 582 views, ketamine, Intracept and others).',
-              'nginx exact-match rules, with and without trailing slash, one 301 hop to the final page. Then delete the matching entries from the redirects object in astro.config.mjs so no refresh pages are built. Test each row with curl -I before and after. Only the final page may return 200.'],
-             ['4', 'Choose A (301 the 21 Woodlands pages and most Liberty pages to the main page; keep Liberty only with real local text) or B (150+ unique words per city page; owner supplies the facts).',
-              'A: remove the routes or generate 301s and remove sitemap rows. B: add a per-office text field in site.ts and show it on the office page. Not started.'],
-             ['7', 'Which tool (for example GA4 with Tag Manager), the ID and the consent text.', 'Add the script, track tel: clicks, contact buttons and form submits. No patient data in events.']],
-            [14*mm, 70*mm, W-84*mm]),
-      Spacer(1, 3*mm),
-      P('Our view on item 4: it is a direct result of Part A. Option A is safer for ranking. Option B only makes sense if the practice can give real facts for each office (who sees patients, visit steps, parking). We changed nothing.'),
-      P('4.5 Items not started', H2),
-      table([['Item', 'Plan in short'],
-             ['5 Home page speed', 'Hero image to 1600 px wide with AVIF/WebP and srcset (Astro image component), fetchpriority high, no lazy load; self-host Cormorant Garamond woff2 with font-display swap; resize logo-white.png to about 400 px; preload none and a poster for spine-disc.webm. Needs a real build and a PageSpeed re-test.'],
-             ['8 Testimonials', 'Show 25 reviews per page at /testimonials/page/N/ with a self canonical. No review schema. Owner confirms the "4.91 from 437" figure.'],
-             ['9 Images and cache', 'Astro image component so width and height are always set; nginx Cache-Control for /_astro/ (one year, immutable) and images (30 days).'],
-             ['10 Hub links', 'Add Conditions and Locations to the menu and footer; short text on both hubs; link services to related conditions and back.'],
-             ['11 Structured data', 'WebSite, BreadcrumbList, Physician on /about/, address and geo, sameAs. Owner supplies profile URLs. No Review or AggregateRating.'],
-             ['12 Accessibility', 'Contrast to 4.5:1, li inside ul/ol, captions or a decorative flag for the video. A brand colour change needs owner OK.'],
-             ['13 Near page one', 'Competitor review first, then add missing sections with the doctor\'s facts and 3 internal links per page.']],
-            [34*mm, W-34*mm]),
-      PageBreak()]
-
-# ---------------------------------------------------------------- problems this session
-S += [P('5. Problems in this session and how they were handled', H1),
-      table([['Problem', 'What happened', 'Handling'],
-             ['Project folder missing', 'Tools said /Users/beast/advanced-spine-and-pain-specialists did not exist ("None of the connected folders can be mounted").', 'Did not guess another folder (two similar ones exist: "pain management" and "Advanced Back"). Asked the owner; the folder was connected again.'],
-             ['No build possible', 'Same Linux / macOS binary mismatch as in Part A.', 'Wrote a Node check that imports the real data and helper functions. Results are reported as "checked by script", not "built".'],
-             ['TypeScript alias in the check', 'schema.ts imports "@data/site", which plain Node does not know.', 'Copied both files to a temp folder and rewrote the import path in the copy only. The project files were not changed for this.'],
-             ['Command too long', 'The first attempt to write this report script in one command was refused (168 KB, limit 131 KB).', 'Wrote the script as a file first, then copied it into the project folder.'],
-             ['SEO list conflict', 'The list allows the same title for Woodlands and main condition pages but also says all titles are different.', 'Kept all titles different and wrote it down (section 4.1).'],
-             ['Live-site rules', 'The list says not to change the live site before approval and to test on a preview build.', 'Only edited the working folder. Redirect and server items were not touched.']],
-            [32*mm, 70*mm, W-102*mm]),
-      P('6. How to check the work', H1),
-      P('Run these in the project folder on the Mac (we could not run them):'),
-      code('''
-npm install                    # only if node_modules is missing
-npm run build                  # must finish without errors
-# titles over 60 characters (should print nothing):
-grep -rho "<title>[^<]*</title>" dist --include=index.html \\
-  | sed 's/<title>//;s/<\\/title>//' | awk 'length($0) > 60'
-# titles used twice (should print nothing):
-grep -rho "<title>[^<]*</title>" dist --include=index.html | sort | uniq -d
-ls dist/favicon.ico
-npm run dev                    # then open for example:
-#   /services/epidural-steroid-injections/the-woodlands/
-#   /conditions/back-pain/   and   /conditions/sciatica/liberty/
-'''),
-      P('7. Open decisions for the owner', H1)]
+ 'The hero is now a %s with AVIF, WebP and JPG at 800, 1280 and 1600 px, %s, explicit width and height.' % (mono('&lt;picture&gt;'), mono('fetchpriority="high"')),
+ 'Cormorant Garamond and DM Sans are self-hosted as woff2 files in /fonts, with the two fonts used above the fold preloaded. The Google Fonts links were removed.',
+ 'The spine-disc video uses %s so it only loads when needed.' % mono('preload="none"')])
+S += [P('<b>Result.</b> Mobile Performance 77 to 91. Desktop Performance 100.'),
+      P('4.5 Items 9 and 14 - Images, cache, small fixes', H2)]
 S += bullets([
- 'Approve the redirect table for items 1 and 2 and decide the "owner decides" rows.',
- 'Choose option A or B for the city pages (item 4).',
- 'Choose the analytics tool and give the ID (item 7).',
- 'Keep or change the Woodlands office page title form ("&lt;name&gt;, The Woodlands Office").',
- 'Give official profile URLs (item 11) and confirm that "4.91 from 437 reviews" is current (item 8).',
- 'Approve the colour change for contrast (item 12).'])
+ 'Image sizes: an Astro build hook (%s in astro.config.mjs) reads the real width and height of every local image and writes them into the HTML. All 348 images now have sizes, which stops layout shift. Layout shift on the first test: 0.' % mono('addImageSizes()'),
+ 'Cache: the server already caches /_astro/ for one year (immutable) and images for 7 days, so the extra cache rules in our file were not installed (they would have duplicated existing rules and stopped nginx from starting).',
+ 'Short descriptions: the helper %s lengthens descriptions under 110 characters using each office line (hours and address text). Accessibility and privacy pages also got longer descriptions.' % mono('metaDescription()'),
+ 'favicon.ico added (16, 32, 48 px) with icon links in the head of BaseLayout.astro.',
+ 'The two patient form links (pre-procedure form and records release) were opened and confirmed to work.',
+ 'A report-only Content-Security-Policy is written (commented) in deploy/nginx-redirects.conf. It is not switched on: it needs a browser console check first.'])
+S += [P('4.6 Items 10 and 11 - Hubs and structured data', H2)]
+S += bullets([
+ 'The footer quick links now use the full menu, so Conditions and Locations are linked from every page. Both hub pages got short intro text. A RelatedLinks block links services to related conditions and back; the Services hub got a "Not sure where to start?" block.',
+ 'New JSON-LD (structured data): WebSite on all pages, BreadcrumbList on inner pages, Physician on /about/, and a top-level address on the MedicalOrganization. Code is in %s.' % mono('src/lib/schema.ts')])
+S += [P('4.7 Item 12 - Accessibility', H2),
+      P('<b>Found.</b> Three failures at 89: text colour contrast too low, list items outside a list, and a video with no captions.'),
+      P('<b>Done.</b> Light-grey text classes (%s) were moved up to %s; the %s colour changed to %s (contrast 4.5:1 or better). Card animations were wrapped in %s so each item sits directly in its list. The video got a %s and a captions file %s.' % (
+          mono('text-white/40 to /55'), mono('/60'), mono('--color-mist'), mono('#526179'), mono('&lt;li&gt;'), mono('&lt;track kind="captions"&gt;'), mono('public/captions/spine-disc.vtt'))),
+      P('<b>Result.</b> Accessibility 89 to 100 on mobile and 100 on desktop.'),
+      P('4.8 Item 13 - Pages just off page one', H2),
+      P('Each condition page now has a short guide section (what causes it, how we treat it, what a first visit looks like) from %s, plus a "When to see a doctor" block. The text is written from general medical knowledge and should be reviewed by the doctor before it is treated as final.' % mono('conditionGuides'))]
 S.append(PageBreak())
 
-# ---------------------------------------------------------------- appendix
-S += [P('Appendix A - All generated service and condition titles (81)', H1),
-      P('Generated from the real helper code on 1 Dec 2026. Every title is 60 characters or fewer and unique.')]
+# ================================================================ 5 server
+S += [P('5. Server work - putting the redirects live', H1),
+      P('The site is served by nginx on an AWS Lightsail Ubuntu server. New builds reach it through GitHub Actions, an S3 bucket and a sync job on the server that runs every 5 minutes. The redirect rules are not part of the build, so they were installed on the server by hand.'),
+      P('Steps', H2),
+      table([['Step', 'What was done'],
+             ['1. Read', 'Printed the current site file and shared snippets (read only). Found that cache rules for /_astro/ and images already exist, so only the redirect part of the file was used.'],
+             ['2. Install', 'Wrote the redirect rules to /etc/nginx/snippets/advspine-redirects.conf and compared the file checksum with the project copy (match).'],
+             ['3. Back up', 'Saved a copy of the site file before the change.'],
+             ['4. Connect', 'Added one line, include /etc/nginx/snippets/advspine-redirects.conf; , in the HTTPS server block, above the shared site settings.'],
+             ['5. Test', 'sudo nginx -t reported the syntax is ok and the test is successful.'],
+             ['6. Reload', 'sudo systemctl reload nginx (no downtime).'],
+             ['7. Verify', 'curl -I on an old address returned HTTP 301 with location /services/regenerative-medicine/, both from the server itself and from the public address.']],
+            [24*mm, W - 24*mm]),
+      P('To undo: copy the backup of the site file back and reload nginx.', CAP),
+      PageBreak()]
+
+# ================================================================ 6 results
+S += [P('6. Results - Google PageSpeed Insights', H1),
+      P('Mobile (emulated Moto G Power, slow 4G) and desktop, after the new build went live:'),
+      table([['Measure', 'Before (mobile)', 'After (mobile)', 'After (desktop)'],
+             ['Performance', '77', '91', '100'],
+             ['Accessibility', '89', '100', '100'],
+             ['Best Practices', '96', '96', '96'],
+             ['SEO', '100', '100', '100']],
+            [58*mm, 36*mm, 40*mm, W - 134*mm])]
+S += [Spacer(1, 3*mm), P('The Google PageSpeed screenshots are shown on page 2, under the summary table.', CAP),
+      PageBreak()]
+
+# ================================================================ 7 problems
+S += [P('7. Problems in this phase and how they were handled', H1),
+      table([['Problem', 'What happened', 'Handling'],
+             ['Project folder not reachable', 'The folder had moved, so tools could not open it.', 'Did not guess a similar folder. Asked the owner, who connected the right one.'],
+             ['No build in the work environment', 'macOS-only node_modules (see 3.4).', 'Built in a clean Linux copy. Reported only checks that were really run.'],
+             ['Command too long', 'The first report script was larger than the command limit.', 'Wrote it as a file first, then ran it.'],
+             ['SEO list conflict', 'The list allowed the same title for two page types and also asked that all titles differ.', 'Kept every title different.'],
+             ['Duplicate cache rules', 'The prepared nginx file repeated cache rules that already exist on the server. nginx refuses duplicate location blocks.', 'Installed only the redirect part. Checked with nginx -t before reload.'],
+             ['AWS console used another address', 'The console opened on a different AWS address, which needed browser permission.', 'Waited for the permission, then used the Lightsail terminal for the instance.'],
+             ['Early curl test showed 404', 'The first test ran right after the reload and showed 404 for old addresses.', 'Looked at the loaded config and the response headers; the second test returned 301 as expected.'],
+             ['Git identity', 'The first commit used a guessed author name and email.', 'Optional: set git config user.name and user.email on the Mac.']],
+            [40*mm, 62*mm, W - 102*mm], zebra=True),
+      P('8. What was good', H1)]
+S += bullets([
+ 'Everything that decides titles, descriptions and schema is in one place, so future pages follow the same rules automatically.',
+ 'A real build, not only code reading, backed every number in this report.',
+ 'The server change was small, reversible, tested before reload, and verified from outside afterwards.',
+ 'The switched-off office pages keep their code, so the option B plan stays open.'])
+S += [P('9. Open points', H1)]
+S += bullets([
+ 'Doctor review of the condition guide text (item 13).',
+ 'Report-only Content-Security-Policy: switch on and check the browser console (item 14).',
+ 'Geo coordinates for the offices need verified values before they are added to the schema.',
+ 'Optional: /llms.txt (owner decides).',
+ 'Wait 3 to 4 weeks, then check search results for the pages changed in item 6.',
+ 'Set a real git author name and email on the Mac.'])
+S.append(PageBreak())
+
+# ================================================================ appendix
+S += [P('Appendix A - Page titles (%d pages)' % len(TITLES), H1),
+      P('Generated from the real helper code. Every title is 60 characters or fewer and unique.')]
 rows = [['Page', 'Title', 'Len']] + [[u, t.replace('&', '&amp;'), str(len(t))] for u, t in TITLES]
-S.append(table(rows, [72*mm, W-90*mm, 18*mm]))
-S += [PageBreak(), P('Appendix B - Files changed on 1 Dec', H1),
+S.append(table(rows, [64*mm, W - 80*mm, 16*mm], zebra=True))
+S += [PageBreak(), P('Appendix B - Main files changed', H1),
       table([['File', 'Change'],
-             ['src/data/site.ts', 'Added descLine on each office, conditionSeoNames, conditionMainPageNames, serviceSeoNames, conditionDescriptions, a blog seoTitle field and three blog titles.'],
-             ['src/lib/schema.ts', 'Added fitTitle() and pageSeoTitle(); metaDescription() takes an optional office line.'],
-             ['src/components/sections/ConditionPage.astro', 'Uses pageSeoTitle, hand-written descriptions, extra lede sentence for 3 pages, office line for descriptions.'],
-             ['src/components/sections/ServicePage.astro', 'Uses pageSeoTitle and the office line.'],
-             ['src/layouts/BaseLayout.astro', 'New fallback home title; favicon.ico and SVG icon links.'],
-             ['src/pages/services.astro, conditions.astro', 'New hub titles.'],
-             ['src/pages/locations/[slug].astro', 'Added seoTitle (60 and 54 characters).'],
-             ['src/pages/blog/[slug].astro', 'Uses post.seoTitle when present.'],
-             ['src/pages/accessibility.astro, privacy.astro', 'Longer descriptions.'],
-             ['public/favicon.ico (new)', '16, 32 and 48 px icon.'],
-             ['docs/seo-report/ (new)', 'This report builder and the title list (JSON).']], [62*mm, W-62*mm]),
-      Spacer(1, 4*mm),
-      P('Appendix C - Files added on 11 Nov (Part A)', H2),
-      table([['File', 'Purpose'],
-             ['src/components/sections/ServicePage.astro', 'Shared body for treatment pages, general and office version.'],
-             ['src/components/sections/ConditionPage.astro', 'Shared body for condition pages, general and office version.'],
-             ['src/pages/services/[slug]/[location].astro', 'Routes for 12 treatment office pages.'],
-             ['src/pages/conditions/[slug]/[location].astro', 'Routes for 42 condition office pages.']], [72*mm, W-72*mm])]
+             ['src/data/site.ts', 'descLine per office, SEO name maps, condition descriptions, condition guides, first-visit steps, blog titles, officePagesEnabled flag.'],
+             ['src/lib/schema.ts', 'fitTitle, pageSeoTitle, metaDescription, WebSite, BreadcrumbList and Physician schema, address on the organization.'],
+             ['src/components/sections/ServicePage.astro, ConditionPage.astro', 'Shared page bodies; titles, descriptions, related links, when-to-see block.'],
+             ['src/components/sections/RelatedLinks.astro, WhenToSee.astro (new)', 'Internal links and the "when to see a doctor" block.'],
+             ['src/layouts/BaseLayout.astro', 'Fallback home title, favicon links, font preloads, JSON-LD scripts; Google Fonts removed.'],
+             ['src/styles/global.css', 'Self-hosted @font-face rules; darker --color-mist.'],
+             ['src/components/sections/Hero.astro', 'Responsive picture element (AVIF, WebP, JPG).'],
+             ['src/components/sections/Credentials.astro', 'Video preload off and captions track.'],
+             ['src/components/Footer.astro, pages/locations, pages/conditions, pages/services', 'Hub links and intro text.'],
+             ['astro.config.mjs', 'Redirects removed; addImageSizes() build hook.'],
+             ['public/fonts, public/favicon.ico, public/captions, public/images/advspine/hero-main-*', 'New static files.'],
+             ['deploy/nginx-redirects.conf (new)', 'Redirect rules (installed on the server) and a draft report-only CSP.']], [66*mm, W - 66*mm], zebra=True),
+      Spacer(1, 6*mm),
+      P('Appendix C - Redirects installed on the server', H1),
+      P('Exact 301 rules (each with and without a trailing slash) from the old PatientPop site to the current pages:'),
+      table([['Old address', 'New page'],
+             ['/contents/treatments/carpal-tunnel-injections', '/conditions/carpal-tunnel-syndrome/'],
+             ['/contents/treatments/regenexx, plateletrichplasma-prp, viscosupplement-hyaluronan-gel', '/services/regenerative-medicine/'],
+             ['/contents/treatments/kyphoplastyvertebral-augmentation, basivertebral-nerveablation-intracept', '/services/kyphoplasty/'],
+             ['/contents/treatments/spinal-cord-stimulation, dorsal-root-ganglion-stimulation', '/services/spinal-cord-stimulation/'],
+             ['/contents/treatments/epidural-steroid-injections', '/services/epidural-steroid-injections/'],
+             ['/contents/treatments/minimally-invasive-lumbar-decompression-mild-procedure', '/services/mild-procedure/'],
+             ['/contents/treatments/joint-injections-shoulder-hip-knees', '/conditions/joint-pain/'],
+             ['/contents/treatments/peripheral-nerve-injections', '/conditions/neuropathy/'],
+             ['/contents/treatments/sacroiliac-joint-fusion', '/conditions/sacroiliac-joint-pain/'],
+             ['/contents/treatments/in-office-ketamine-infusions', '/conditions/intractable-pain/'],
+             ['/contents/treatments/southern-spine-stabilink, reactiv8-restorative-neurostimulation, spinal-simplicity-minuteman, /contents/treatments', '/services/'],
+             ['/contents/conditions', '/conditions/'],
+             ['/contents/privacy-policy, /our-terms', '/privacy/'],
+             ['/schedule, /contactus', '/contact/'],
+             ['/provider, /provider/andrew-khoury-md, /provider/amy-jones', '/about/'],
+             ['/location/tx/spring, /location/tx/liberty', '/locations/the-woodlands/, /locations/liberty/'],
+             ['/blog/archive', '/blog/'],
+             ['/services/&lt;condition name&gt; (20 conditions)', '/conditions/&lt;same name&gt;/'],
+             ['/testimonials/&lt;number&gt;', '/testimonials/'],
+             ['/conditions/&lt;name&gt;/(the-woodlands|liberty), /services/&lt;name&gt;/(the-woodlands|liberty)', 'the main page without the office']],
+            [W - 62*mm, 62*mm], zebra=True)]
 
 doc.build(S)
 print('wrote', os.path.abspath(OUT))

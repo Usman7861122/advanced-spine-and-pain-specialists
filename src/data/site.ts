@@ -91,7 +91,7 @@ export const images = {
   ],
   gallery: [
     { src: photo.khouryWorsham, alt: 'Dr. Andrew Khoury and Amanda Worsham, FNP-C' },
-    { src: photo.waitingRoom, alt: 'A calm, modern waiting room' },
+    { src: photo.waitingRoom, alt: 'Advanced Spine and Pain Specialists sign in our lobby' },
     { src: photo.khoury, alt: 'Dr. Andrew M. Khoury, MD' },
     { src: photo.comfort, alt: 'A provider reassuring a patient' },
     { src: photo.worsham, alt: 'Amanda Worsham, FNP-C' },
@@ -1196,7 +1196,7 @@ export const imageAlts: Record<string, string> = {
   'spineModel.jpg': 'Model of the lumbar spine showing the discs',
   'stretch.jpg': 'Patient doing a guided stretch for back pain',
   'tablet.jpg': 'Provider reviewing patient information on a tablet',
-  'waitingRoom.jpg': 'Calm, modern clinic waiting room',
+  'waitingRoom.jpg': 'Advanced Spine and Pain Specialists sign in our lobby',
   'worsham.jpg': 'Amanda Worsham, FNP-C, nurse practitioner',
   'xray.jpg': 'X-ray of the neck and upper spine',
   'spine-disc-poster.jpg': 'Model of the spine showing a herniated disc',

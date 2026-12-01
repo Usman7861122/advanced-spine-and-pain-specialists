@@ -4,3 +4,11 @@ Report settings from owner (1 Dec 2026):
 - Do not mention: analytics/call tracking (item 7) and reviews (item 8).
 - Item 11: skip the sameAs profile URLs.
 - PDF branding: use the look (colours, fonts, logo) of https://www.ironhealthsolutions.com/ (owner request, 1 Dec 2026). Do this when we return to the PDF.
+
+Tweaks log (report):
+- Cover table: Website row = actual website name (Advanced Spine and Pain Specialists - www.advspine.org); no Platform row; Scope = all SEO, performance and technical work; Overall result = overall outcome, not speed details.
+- Timeline shown as Step 1..8 without dates; other dates outside Oct 19 - Nov 19 removed or written generically.
+- Cover: remove the large "ADVSPine" title line (owner request, 1 Dec evening).
+- Cover: Report period moved out of the table to a large line at the bottom of the dark main section.
+- Google PageSpeed screenshots (cropped to the score rows) moved to page 2, directly under the before/after score table; removed from the Results section.
+- Dec 1 (website edit): "Smile like you mean it" photo (waitingRoom.jpg, used in LegacyBand on Home + About and in Gallery) replaced with lobby photo IMG_5810 from Dr. Khoury email.
