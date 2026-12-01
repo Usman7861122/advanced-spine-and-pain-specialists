@@ -73,7 +73,7 @@ export default function ScrollTimeline({ items, tone = 'dark', numbered = true }
                     : 'border-gold bg-porcelain',
               )}
             />
-            <p className={cn('eyebrow transition-colors duration-500', on ? (light ? 'text-gold-light' : 'text-gold') : light ? 'text-white/40' : 'text-mist')}>
+            <p className={cn('eyebrow transition-colors duration-500', on ? (light ? 'text-gold-light' : 'text-gold') : light ? 'text-white/60' : 'text-mist')}>
               {numbered && (
                 <>
                   <span className="tabular-nums">0{i + 1}</span>
@@ -85,13 +85,13 @@ export default function ScrollTimeline({ items, tone = 'dark', numbered = true }
             <p
               className={cn(
                 'display mt-2 text-[1.5rem] leading-snug transition-colors duration-500 md:text-[1.7rem]',
-                on ? (light ? 'text-white' : 'text-ink') : light ? 'text-white/55' : 'text-slate/70',
+                on ? (light ? 'text-white' : 'text-ink') : light ? 'text-white/60' : 'text-slate',
               )}
             >
               {it.title}
             </p>
             {it.text && (
-              <p className={cn('mt-2 max-w-lg leading-relaxed transition-colors duration-500', on ? (light ? 'text-white/75' : 'text-slate') : light ? 'text-white/40' : 'text-mist')}>
+              <p className={cn('mt-2 max-w-lg leading-relaxed transition-colors duration-500', on ? (light ? 'text-white/75' : 'text-slate') : light ? 'text-white/60' : 'text-mist')}>
                 {it.text}
               </p>
             )}

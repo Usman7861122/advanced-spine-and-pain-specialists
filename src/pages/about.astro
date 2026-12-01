@@ -7,6 +7,7 @@ import Locations from '@components/sections/Locations.astro';
 import LegacyBand from '@components/sections/LegacyBand.astro';
 import TestimonialsSection from '@components/sections/TestimonialsSection.astro';
 import { images } from '@data/site';
+import { physicianSchema } from '@lib/schema';
 ---
 
 <PageLayout
@@ -17,6 +18,7 @@ import { images } from '@data/site';
   image={images.headshotWide}
   imageAlt="Dr. Andrew Khoury and Amanda Worsham, FNP-C"
   position="60% 30%"
+  schema={physicianSchema((Astro.site ?? Astro.url).href)}
 >
   <AboutIntro />
   <ProviderProfiles />

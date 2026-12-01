@@ -37,7 +37,7 @@ const list = services.filter((s) => s.slug !== exclude && (!only || only.include
 
     <ul class="mt-16 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
       {list.map((s, i) => (
-        <Reveal client:visible as="li" delay={(i % 3) * 0.08}>
+        <li class="h-full"><Reveal client:visible delay={(i % 3) * 0.08} className="h-full">
           <a
             href={`/services/${s.slug}/`}
             class="cell group relative isolate flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-sm bg-ink p-8 text-white sm:aspect-[3/4] lg:aspect-[4/5]"
@@ -66,7 +66,7 @@ const list = services.filter((s) => s.slug !== exclude && (!only || only.include
               <Icon name="arrow" class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </span>
           </a>
-        </Reveal>
+        </Reveal></li>
       ))}
     </ul>
   </Container>

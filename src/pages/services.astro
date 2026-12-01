@@ -3,12 +3,17 @@ import PageLayout from '@layouts/PageLayout.astro';
 import ServicesGrid from '@components/sections/ServicesGrid.astro';
 import TreatmentIndex from '@components/sections/TreatmentIndex.astro';
 import WhyChoose from '@components/sections/WhyChoose.astro';
-import { images } from '@data/site';
+import RelatedLinks from '@components/sections/RelatedLinks.astro';
+import { images, conditions } from '@data/site';
+
+const start = ['back-pain', 'neck-pain', 'sciatica', 'herniated-disc', 'spinal-stenosis', 'arthritis']
+  .map((slug) => conditions.find((c) => c.slug === slug))
+  .filter((c): c is (typeof conditions)[number] => Boolean(c));
 ---
 
 <PageLayout
   title="Treatments"
-  seoTitle="Pain Management Treatments in The Woodlands & Liberty, TX | Advanced Spine & Pain"
+  seoTitle="Pain Treatments in The Woodlands, TX | Advanced Spine & Pain"
   description="Minimally invasive, image-guided pain treatments in The Woodlands and Liberty, TX: epidurals, RFA, spinal cord stimulation, MILD®, kyphoplasty, PRP and more."
   eyebrow="Treatments"
   lede="Minimally invasive, image-guided treatments for neck, back, joint, nerve and headache pain, at our offices in The Woodlands and Liberty, Texas."
@@ -18,5 +23,10 @@ import { images } from '@data/site';
 >
   <ServicesGrid />
   <TreatmentIndex />
+  <RelatedLinks
+    eyebrow="Not sure where to start?"
+    title="Start with your pain, and we will find the treatment."
+    links={start.map((c) => ({ href: `/conditions/${c.slug}/`, label: c.title }))}
+  />
   <WhyChoose />
 </PageLayout>

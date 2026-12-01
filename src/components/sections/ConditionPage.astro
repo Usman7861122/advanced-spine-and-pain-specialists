@@ -7,8 +7,10 @@ import CtaBand from '@components/sections/CtaBand.astro';
 import Icon from '@components/ui/Icon.astro';
 import ServiceArea from '@components/ui/ServiceArea.astro';
 import NearYou from '@components/sections/NearYou.astro';
-import { conditionGroups, conditions, locations, images, site, locationsForCondition, placeNames, inSentence } from '@data/site';
-import { medicalPageSchema, metaDescription as describe, titleCase } from '@lib/schema';
+import RelatedLinks from '@components/sections/RelatedLinks.astro';
+import WhenToSee from '@components/sections/WhenToSee.astro';
+import { conditionGroups, conditions, locations, images, site, locationsForCondition, placeNames, inSentence, conditionSeoNames, conditionMainPageNames, conditionDescriptions, conditionServices, officePagesEnabled } from '@data/site';
+import { medicalPageSchema, metaDescription as describe, pageSeoTitle } from '@lib/schema';
 
 interface Props {
   condition: (typeof conditions)[number];
@@ -18,13 +20,20 @@ interface Props {
 }
 
 const { condition, group, location } = Astro.props;
+const treatments = conditionServices(condition.slug);
 const related = group.items.filter((c) => c.slug !== condition.slug);
 
 // Local SEO: which offices treat this condition.
 const locs = location ? [location] : locationsForCondition(condition.slug);
 const places = placeNames(locs);
 const placesShort = placeNames(locs, '&');
-const metaDescription = describe(condition.summary, places, site.phone);
+const metaDescription =
+  (!location && conditionDescriptions[condition.slug]) || describe(condition.summary, places, site.phone, location?.descLine);
+const seoTitle = pageSeoTitle(conditionSeoNames[condition.slug] ?? `${condition.title} Treatment`, location, conditionMainPageNames[condition.slug]);
+// Pages that get many views but few clicks: say plainly in the first lines who treats it, where, and how to book.
+const lede = !location && conditionDescriptions[condition.slug]
+  ? `${condition.summary} Dr. Khoury treats it in ${places}. Call ${site.phone} to book.`
+  : condition.summary;
 const schema = medicalPageSchema({
   name: condition.title,
   description: metaDescription,
@@ -37,11 +46,11 @@ const schema = medicalPageSchema({
 <PageLayout
   title={condition.title}
   titleAccent={location?.name}
-  seoTitle={`${titleCase(condition.title)} Treatment in ${placesShort} | Advanced Spine & Pain`}
+  seoTitle={seoTitle}
   description={metaDescription}
   schema={schema}
   eyebrow={`${group.title} · ${placesShort}`}
-  lede={condition.summary}
+  lede={lede}
   image={images.handshakeScreen}
   imageAlt=""
   position="70% 30%"
@@ -52,7 +61,7 @@ const schema = medicalPageSchema({
       <p class="text-[1.05rem] font-light leading-relaxed text-white/75">Patients are welcome from across {location.area}.</p>
     </div>
   ) : (
-    <ServiceArea slot="hero" locations={locs} label="Treated in" servicePath={`/conditions/${condition.slug}/`} />
+    <ServiceArea slot="hero" locations={locs} label="Treated in" servicePath={officePagesEnabled ? `/conditions/${condition.slug}/` : undefined} />
   )}
   <section class="section-y">
     <Container class="grid gap-12 lg:grid-cols-12 lg:gap-20">
@@ -87,7 +96,13 @@ const schema = medicalPageSchema({
       )}
     </Container>
   </section>
-  <NearYou topic={`${condition.title} treatment`} locations={locs} pagePath={`/conditions/${condition.slug}/`} single={Boolean(location)} />
+  {!location && <WhenToSee slug={condition.slug} topic={inSentence(condition.title.replace(/\s*\(.*\)\s*/, ' ').trim())} />}
+  <RelatedLinks
+    eyebrow="Treatments"
+    title={`Treatments we use for ${inSentence(condition.title.replace(/\s*\(.*\)\s*/, ' ').trim())}`}
+    links={treatments.map((t) => ({ href: `/services/${t.slug}/`, label: t.title.replace('®', '') }))}
+  />
+  <NearYou topic={`${condition.title} treatment`} locations={locs} pagePath={officePagesEnabled ? `/conditions/${condition.slug}/` : undefined} single={Boolean(location)} />
   <Services />
   <CtaBand />
 </PageLayout>

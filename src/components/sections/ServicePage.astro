@@ -8,8 +8,9 @@ import ScrollTimeline from '@components/react/ScrollTimeline';
 import ServicesGrid from '@components/sections/ServicesGrid.astro';
 import ServiceArea from '@components/ui/ServiceArea.astro';
 import NearYou from '@components/sections/NearYou.astro';
-import { services, locations, site, images, locationsForService, placeNames, altFor } from '@data/site';
-import { medicalPageSchema, metaDescription as describe, titleCase } from '@lib/schema';
+import RelatedLinks from '@components/sections/RelatedLinks.astro';
+import { services, locations, site, images, locationsForService, placeNames, altFor, serviceSeoNames, serviceConditions, conditions, officePagesEnabled } from '@data/site';
+import { medicalPageSchema, metaDescription as describe, pageSeoTitle } from '@lib/schema';
 
 interface Props {
   service: (typeof services)[number];
@@ -20,13 +21,17 @@ interface Props {
 const { service, location } = Astro.props;
 const c = service.content;
 const heroImage = c?.photos[0] ?? images.consultWindow;
+const relatedConditions = (serviceConditions[service.slug] ?? [])
+  .map((slug) => conditions.find((c) => c.slug === slug))
+  .filter((c): c is (typeof conditions)[number] => Boolean(c));
 const others = services.filter((s) => s.slug !== service.slug);
 
 // Local SEO: which offices offer this treatment, as "The Woodlands and Liberty, TX" / "The Woodlands & Liberty, TX".
 const locs = location ? [location] : locationsForService(service.slug);
 const places = placeNames(locs);
 const placesShort = placeNames(locs, '&');
-const metaDescription = describe(service.description, places, site.phone);
+const metaDescription = describe(service.description, places, site.phone, location?.descLine);
+const seoTitle = pageSeoTitle(serviceSeoNames[service.slug] ?? service.title, location);
 const schema = medicalPageSchema({
   name: service.title,
   description: metaDescription,
@@ -39,7 +44,7 @@ const schema = medicalPageSchema({
 <PageLayout
   title={service.title}
   titleAccent={location?.name}
-  seoTitle={`${titleCase(service.title)} in ${placesShort} | Advanced Spine & Pain`}
+  seoTitle={seoTitle}
   description={metaDescription}
   schema={schema}
   eyebrow={`Treatments · ${placesShort}`}
@@ -54,7 +59,7 @@ const schema = medicalPageSchema({
       <p class="text-[1.05rem] font-light leading-relaxed text-white/75">Patients are welcome from across {location.area}.</p>
     </div>
   )}
-  {!location && <ServiceArea slot="hero" locations={locs} servicePath={`/services/${service.slug}/`} />}
+  {!location && <ServiceArea slot="hero" locations={locs} servicePath={officePagesEnabled ? `/services/${service.slug}/` : undefined} />}
   {c ? (
     <>
       <!-- 1. What is it: text + illustration -->
@@ -138,13 +143,13 @@ const schema = medicalPageSchema({
           </div>
           <ul class="mt-14 grid gap-px overflow-hidden rounded-sm border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
             {c.benefits.items.map((b, i) => (
-              <Reveal client:visible as="li" delay={i * 0.06} className="card-line group bg-porcelain p-8 transition-colors duration-500 hover:bg-white">
+              <li class="h-full"><Reveal client:visible delay={i * 0.06} className="h-full card-line group bg-porcelain p-8 transition-colors duration-500 hover:bg-white">
                 <span class="flex h-11 w-11 items-center justify-center rounded-full bg-ink text-gold-light transition-all duration-500 group-hover:bg-gold group-hover:text-white group-hover:scale-110">
                   <Icon name="care" class="h-5 w-5" />
                 </span>
                 <h3 class="display mt-7 text-[1.5rem] leading-snug text-ink">{b.title}</h3>
                 <p class="mt-3 text-[0.95rem] leading-relaxed">{b.text}</p>
-              </Reveal>
+              </Reveal></li>
             ))}
           </ul>
         </Container>
@@ -205,8 +210,14 @@ const schema = medicalPageSchema({
     </section>
   )}
 
+  <RelatedLinks
+    eyebrow="Conditions"
+    title={`Conditions we treat with ${service.title.replace('®', '')}`}
+    links={relatedConditions.map((c) => ({ href: `/conditions/${c.slug}/`, label: c.title.replace(/\s*\(.*\)\s*/, ' ').trim() }))}
+  />
+
   <!-- Local SEO: offices that offer this treatment -->
-  <NearYou topic={service.title} locations={locs} pagePath={`/services/${service.slug}/`} single={Boolean(location)} />
+  <NearYou topic={service.title} locations={locs} pagePath={officePagesEnabled ? `/services/${service.slug}/` : undefined} single={Boolean(location)} />
 
   <!-- Other services -->
   <ServicesGrid eyebrow="Other treatments" title="More ways we treat pain." lede="" exclude={service.slug} />

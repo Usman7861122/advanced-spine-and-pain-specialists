@@ -11,7 +11,7 @@ const total = conditionGroups.reduce((n, g) => n + g.items.length, 0);
 
 <BaseLayout
   title="Conditions we treat"
-  seoTitle="Pain Conditions We Treat in The Woodlands & Liberty, TX | Advanced Spine & Pain"
+  seoTitle="Pain Conditions We Treat | Advanced Spine & Pain"
   description="Back, neck, nerve, joint and headache pain treated by Dr. Andrew Khoury at Advanced Spine and Pain Specialists in The Woodlands and Liberty, TX."
   transparentHeader
 >
@@ -22,6 +22,17 @@ const total = conditionGroups.reduce((n, g) => n + g.items.length, 0);
     image={images.stenosis}
     position="center"
   />
+
+  <section class="section-y pb-0">
+    <Container class="max-w-3xl">
+      <p class="eyebrow gold-rule text-gold">How to use this page</p>
+      <p class="mt-6 text-lg leading-relaxed">
+        Pick the group that is closest to where your pain is, then open the condition to read what causes it, how we diagnose it and which treatments may help.
+        Every visit starts with listening, an exam and a review of your imaging. If your pain is not listed, call us at {site.phone} and we will tell you
+        whether we can help. You can see us at our office in The Woodlands (Monday to Friday) or in Liberty (Tuesdays).
+      </p>
+    </Container>
+  </section>
 
   <!-- Sticky anchor nav -->
   <nav aria-label="Condition groups" class="sticky top-20 z-30 border-b border-line bg-porcelain/95 backdrop-blur-md">
@@ -65,7 +76,7 @@ const total = conditionGroups.reduce((n, g) => n + g.items.length, 0);
                   <span class:list={['display text-[1.4rem] leading-snug transition-colors', dark ? 'text-white group-hover:text-gold-light' : 'text-ink group-hover:text-gold']}>
                     {c.title}
                   </span>
-                  <span class:list={['text-[0.8rem] uppercase tracking-[0.14em]', dark ? 'text-white/50' : 'text-mist']}>{c.kind}</span>
+                  <span class:list={['text-[0.8rem] uppercase tracking-[0.14em]', dark ? 'text-white/60' : 'text-mist']}>{c.kind}</span>
                   <span class:list={['hidden items-center gap-2 text-sm font-medium sm:inline-flex', dark ? 'text-white' : 'text-ink']}>
                     View
                     <Icon name="arrow" class="h-4 w-4 text-gold transition-transform duration-300 group-hover:translate-x-1" />

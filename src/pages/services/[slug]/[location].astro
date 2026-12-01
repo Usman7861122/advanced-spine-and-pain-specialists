@@ -4,9 +4,10 @@
  * Same content as the general page, focused on one office.
  */
 import ServicePage from '@components/sections/ServicePage.astro';
-import { services, locationsForService } from '@data/site';
+import { services, locationsForService, officePagesEnabled } from '@data/site';
 
 export function getStaticPaths() {
+  if (!officePagesEnabled) return [];
   return services.flatMap((s) =>
     locationsForService(s.slug).map((l) => ({ params: { slug: s.slug, location: l.slug }, props: { service: s, location: l } })),
   );

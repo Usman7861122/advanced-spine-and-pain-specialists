@@ -21,7 +21,7 @@ const { locations, label = 'Available in', servicePath } = Astro.props;
       <span>{label}</span>
       {locations.map((l, i) => (
         <>
-          {i > 0 && <span class="text-white/40">&amp;</span>}
+          {i > 0 && <span class="text-white/60">&amp;</span>}
           <a
             href={servicePath ? `${servicePath}${l.slug}/` : `/locations/${l.slug}/`}
             class="rounded-full border border-white/25 px-3.5 py-1 text-white transition-colors hover:border-gold-light hover:text-gold-light"

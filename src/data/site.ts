@@ -127,6 +127,8 @@ export const locations: {
   area: string;
   treatments?: string[];
   conditions?: string[];
+  /** Used in meta descriptions: where and when this office sees patients. */
+  descLine: string;
 }[] = [
   {
     slug: 'the-woodlands',
@@ -139,6 +141,7 @@ export const locations: {
     hours: openDays(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']),
     providers: ['khoury'],
     area: 'The Woodlands, Spring, Conroe and north Houston',
+    descLine: 'at our office in The Woodlands, TX, Monday to Friday, 8 AM to 5 PM',
     blurb:
       'Our main office on Interstate 45 is open five days a week, with Dr. Khoury and our care team for consultations, image-guided procedures and follow-up care.',
   },
@@ -153,6 +156,7 @@ export const locations: {
     hours: openDays(['Tuesday']),
     providers: ['khoury'],
     area: 'Liberty, Dayton, Cleveland and east of Houston',
+    descLine: 'at our Liberty, TX office on Tuesdays, 8 AM to 5 PM',
     blurb:
       'Our Liberty office brings Dr. Khoury’s care closer to home for patients east of Houston, with appointments every Tuesday.',
   },
@@ -160,6 +164,136 @@ export const locations: {
 
 /** Offices that offer a treatment (by service slug). */
 export const locationsForService = (slug: string) => locations.filter((l) => !l.treatments || l.treatments.includes(slug));
+
+/**
+ * Short names used in page titles (SEO list, item 3). A title is "<name> in <city>, TX" plus the brand when it fits in 60 characters.
+ * Condition pages say "Treatment"; the main back pain and joint pain pages use "Doctor" / "Specialist" (mainPageName).
+ */
+export const conditionSeoNames: Record<string, string> = {
+  'abdominal-pain': 'Abdominal Pain Treatment',
+  arthritis: 'Arthritis Treatment',
+  'atypical-chest-pain': 'Atypical Chest Pain Treatment',
+  'back-pain': 'Back Pain Treatment',
+  'carpal-tunnel-syndrome': 'Carpal Tunnel Syndrome Treatment',
+  'compression-fractures': 'Compression Fracture Treatment',
+  'crps-type-1': 'CRPS Type 1 Treatment',
+  'crps-type-2': 'CRPS Type 2 Treatment',
+  'facial-pain': 'Facial Pain Treatment',
+  headaches: 'Headache Treatment',
+  'herniated-disc': 'Herniated Disc Treatment',
+  'intractable-pain': 'Hard-to-Treat Pain Treatment',
+  'joint-pain': 'Joint Pain Treatment',
+  migraines: 'Migraine Treatment',
+  'neck-pain': 'Neck Pain Treatment',
+  neuropathy: 'Neuropathy Treatment',
+  'pelvic-pain': 'Pelvic Pain Treatment',
+  'post-surgical-pain': 'Post-Surgical Pain Treatment',
+  'sacroiliac-joint-pain': 'SI Joint Pain Treatment',
+  sciatica: 'Sciatica Treatment',
+  'spinal-stenosis': 'Spinal Stenosis Treatment',
+};
+/** Different wording for the main (all-offices) page of two conditions. */
+export const conditionMainPageNames: Record<string, string> = {
+  'back-pain': 'Back Pain Doctor',
+  'joint-pain': 'Joint Pain Specialist',
+};
+export const serviceSeoNames: Record<string, string> = {
+  'epidural-steroid-injections': 'Epidural Steroid Injections',
+  'radiofrequency-ablation': 'Radiofrequency Ablation',
+  'spinal-cord-stimulation': 'Spinal Cord Stimulation',
+  'mild-procedure': 'MILD Procedure',
+  kyphoplasty: 'Kyphoplasty',
+  'regenerative-medicine': 'Regenerative Medicine',
+};
+/** Hand-written meta descriptions for the main pages that get many views but few clicks (SEO list, item 6). */
+export const conditionDescriptions: Record<string, string> = {
+  'back-pain':
+    'See a pain specialist for back pain from discs, joints, muscles or nerves. Dr. Khoury treats it in The Woodlands and Liberty, TX. Call 281-868-7246.',
+  'joint-pain':
+    'Pain in the knee, hip, shoulder or another joint? Dr. Khoury evaluates and treats joint pain in The Woodlands and Liberty, TX. Call 281-868-7246.',
+  'post-surgical-pain':
+    'Ongoing pain after back, neck or joint surgery. Treated by Dr. Khoury in The Woodlands and Liberty, TX. Call 281-868-7246.',
+};
+
+/**
+ * Which conditions each treatment is mainly used for (2 to 3 each, from the "Is it right for you" lists).
+ * Used for links from a treatment page to its conditions and back (SEO list, item 10).
+ */
+export const serviceConditions: Record<string, string[]> = {
+  'epidural-steroid-injections': ['sciatica', 'herniated-disc', 'spinal-stenosis'],
+  'radiofrequency-ablation': ['back-pain', 'neck-pain', 'sacroiliac-joint-pain'],
+  'spinal-cord-stimulation': ['post-surgical-pain', 'neuropathy', 'crps-type-1'],
+  'mild-procedure': ['spinal-stenosis'],
+  kyphoplasty: ['compression-fractures', 'back-pain'],
+  'regenerative-medicine': ['arthritis', 'joint-pain'],
+};
+export const conditionServices = (conditionSlug: string) =>
+  services.filter((s) => (serviceConditions[s.slug] ?? []).includes(conditionSlug));
+
+/**
+ * One extra page per office for every treatment and condition (/services/<slug>/<office>/, /conditions/<slug>/<office>/).
+ * OFF (SEO list, item 4, option A): those pages shared 80 to 83% of their wording with the main page, so they are not built.
+ * The old addresses are redirected to the main pages in deploy/nginx-redirects.conf. Turn this on only if each office page
+ * gets its own real text (option B).
+ */
+export const officePagesEnabled = false;
+
+/**
+ * "When to see a pain specialist" lists for the condition pages that sit just off page one (SEO list, item 13).
+ * General, well-known guidance only. The doctor should read it once before it goes live.
+ */
+export const conditionGuides: Record<string, { signs: string[]; urgent?: boolean }> = {
+  'back-pain': {
+    signs: [
+      'Your back pain has lasted more than a few weeks, or it keeps coming back.',
+      'Rest, over-the-counter medicine or physical therapy have not helped enough.',
+      'The pain wakes you at night or spreads into your buttock or leg.',
+      'You have numbness, tingling or weakness in a leg or foot.',
+    ],
+    urgent: true,
+  },
+  'neck-pain': {
+    signs: [
+      'Your neck pain has lasted more than a few weeks, or it keeps coming back.',
+      'The pain spreads into your shoulder, arm or hand.',
+      'You have numbness, tingling or weakness in your arm or hand.',
+      'Headaches seem to start in your neck.',
+    ],
+    urgent: true,
+  },
+  'herniated-disc': {
+    signs: [
+      'You have pain, numbness or weakness that runs down an arm or a leg.',
+      'The pain has not improved after a few weeks of rest, medicine and therapy.',
+      'Sitting, bending or coughing makes the pain worse.',
+    ],
+    urgent: true,
+  },
+  sciatica: {
+    signs: [
+      'Pain shoots from your lower back down one leg.',
+      'It has lasted more than a few weeks or keeps returning.',
+      'You feel tingling or weakness in your leg or foot.',
+      'Sitting for a long time or standing up makes it worse.',
+    ],
+    urgent: true,
+  },
+  arthritis: {
+    signs: [
+      'Joint pain or stiffness is limiting walking, sleeping or daily tasks.',
+      'Pain medicine and the usual steps at home no longer help enough.',
+      'A joint is often swollen, or the pain is getting worse over time.',
+    ],
+  },
+};
+
+/** What a first visit looks like (shown with the lists above). Matches the text already on the condition pages. */
+export const firstVisitSteps = [
+  'We listen to your story: where it hurts, when it started and what makes it better or worse.',
+  'We examine you and review any MRI, X-ray or other imaging you bring.',
+  'We explain what is causing your pain and walk you through every option, from simple steps to minimally invasive procedures.',
+  'You decide the next step with our team. Bring a list of your medicines and your insurance card.',
+];
 
 /** Offices that treat a condition (by condition slug). */
 export const locationsForCondition = (slug: string) => locations.filter((l) => !l.conditions || l.conditions.includes(slug));
@@ -845,6 +979,8 @@ export const testimonials = [
 type PostBlock = { h?: string; p: string[]; list?: string[] };
 
 export const posts: {
+  /** Google title (60 characters or fewer). */
+  seoTitle?: string;
   slug: string;
   title: string;
   excerpt: string;
@@ -856,6 +992,7 @@ export const posts: {
 }[] = [
   {
     slug: 'spinal-cord-stimulation-trial',
+    seoTitle: 'Spinal Cord Stimulation Trial | Advanced Spine & Pain',
     title: 'Spinal cord stimulation: why you get to try it before you commit',
     excerpt:
       'A one-week trial lets you see how much a stimulator helps your pain before anything is permanent. Here is what the trial is like.',
@@ -902,6 +1039,7 @@ export const posts: {
   },
   {
     slug: 'sciatica-relief-the-woodlands-tx',
+    seoTitle: 'Sciatica Relief in The Woodlands, TX | Advanced Spine & Pain',
     title: 'Pain shooting down your leg? Sciatica relief in The Woodlands, TX',
     excerpt:
       'Most sciatica gets better without surgery. Learn the warning signs, what to try first, and when to see a pain specialist.',
@@ -955,6 +1093,7 @@ export const posts: {
   },
   {
     slug: 'mild-procedure-spinal-stenosis',
+    seoTitle: 'MILD Procedure for Spinal Stenosis | Advanced Spine & Pain',
     title: 'Can’t stand or walk for long? What the MILD® procedure can do',
     excerpt:
       'Lumbar spinal stenosis makes walking hard. The MILD procedure makes room for the nerves through a port the size of a baby aspirin.',

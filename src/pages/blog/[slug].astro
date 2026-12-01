@@ -31,7 +31,7 @@ const schema = {
 
 <PageLayout
   title={post.title}
-  seoTitle={post.title.length > 58 ? post.title : undefined}
+  seoTitle={post.seoTitle ?? (post.title.length > 58 ? post.title : undefined)}
   eyebrow={post.category}
   lede={post.excerpt}
   description={post.excerpt}

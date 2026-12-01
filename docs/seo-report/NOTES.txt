@@ -1,0 +1,6 @@
+Report settings from owner (1 Dec 2026):
+- Date range to show on the report: Oct 19 - Nov 19
+- Name to show on the report: ADVSPine
+- Do not mention: analytics/call tracking (item 7) and reviews (item 8).
+- Item 11: skip the sameAs profile URLs.
+- PDF branding: use the look (colours, fonts, logo) of https://www.ironhealthsolutions.com/ (owner request, 1 Dec 2026). Do this when we return to the PDF.

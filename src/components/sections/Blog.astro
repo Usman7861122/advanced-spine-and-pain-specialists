@@ -22,7 +22,7 @@ const fmt = (d: string) =>
 
     <ul class="mt-16 grid gap-px bg-line-dark md:grid-cols-3">
       {posts.map((p, i) => (
-        <Reveal client:visible as="li" delay={i * 0.08} className="bg-ink">
+        <li class="h-full"><Reveal client:visible delay={i * 0.08} className="h-full bg-ink">
           <a href={`/blog/${p.slug}/`} class="spot card-line group flex h-full flex-col transition-colors hover:bg-ink-soft">
             <div class="aspect-[16/10] overflow-hidden bg-ink-soft">
               <img
@@ -39,7 +39,7 @@ const fmt = (d: string) =>
               {p.title}
             </h3>
             <p class="mt-4 text-[0.95rem] leading-relaxed text-white/60">{p.excerpt}</p>
-            <div class="mt-auto flex items-center justify-between pt-8 text-[0.8rem] text-white/45">
+            <div class="mt-auto flex items-center justify-between pt-8 text-[0.8rem] text-white/60">
               <span>
                 <time datetime={p.date}>{fmt(p.date)}</time> · {p.readTime}
               </span>
@@ -47,7 +47,7 @@ const fmt = (d: string) =>
             </div>
             </div>
           </a>
-        </Reveal>
+        </Reveal></li>
       ))}
     </ul>
   </div>

@@ -2,7 +2,8 @@
 import PageLayout from '@layouts/PageLayout.astro';
 import Locations from '@components/sections/Locations.astro';
 import CtaBand from '@components/sections/CtaBand.astro';
-import { images } from '@data/site';
+import Container from '@components/ui/Container.astro';
+import { images, locations, site } from '@data/site';
 ---
 
 <PageLayout
@@ -14,6 +15,22 @@ import { images } from '@data/site';
   imageAlt=""
   position="60% 30%"
 >
+  <section class="section-y pb-0">
+    <Container class="max-w-3xl">
+      <p class="eyebrow gold-rule text-gold">Find your office</p>
+      <h2 class="display mt-5 text-display-md text-ink">Two offices, one phone number.</h2>
+      <p class="mt-6 text-lg leading-relaxed">
+        Advanced Spine and Pain Specialists sees patients at two offices in Texas. Both use the same phone number, {site.phone}, so you can call once to
+        ask a question or request an appointment at either office.
+      </p>
+      {locations.map((l) => (
+        <p class="mt-5 leading-relaxed">
+          <a href={`/locations/${l.slug}/`} class="font-medium text-ink underline decoration-gold underline-offset-4 hover:text-gold">{l.name}</a>:
+          {' '}{l.line1}, {l.line2}. Open {l.hoursSummary}. {l.blurb}
+        </p>
+      ))}
+    </Container>
+  </section>
   <Locations />
   <CtaBand />
 </PageLayout>

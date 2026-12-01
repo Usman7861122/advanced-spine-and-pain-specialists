@@ -13,13 +13,24 @@ import { site, images } from '@data/site';
 <section id="hero" data-dark class="relative isolate flex flex-col bg-ink text-white sm:min-h-[100svh] xl:min-h-[max(100svh,40rem)]">
   <div class="relative w-full overflow-hidden pt-20 xl:absolute xl:inset-0 xl:pt-0">
     <picture>
-      <!-- Desktop: taller version of the photo (backdrop extended upward) so it fills the whole screen -->
-      <source media="(min-width: 1280px)" srcset={images.heroTall} width="2560" height="1600" />
+      <!-- Smaller copies of the photo (800, 1280 and 1600 px wide) in AVIF, WebP and JPEG; the browser picks the best one. -->
+      <source
+        type="image/avif"
+        srcset="/images/advspine/hero-main-800.avif 800w, /images/advspine/hero-main-1280.avif 1280w, /images/advspine/hero-main-1600.avif 1600w"
+        sizes="100vw"
+      />
+      <source
+        type="image/webp"
+        srcset="/images/advspine/hero-main-800.webp 800w, /images/advspine/hero-main-1280.webp 1280w, /images/advspine/hero-main-1600.webp 1600w"
+        sizes="100vw"
+      />
       <img
-        src={images.hero}
+        src="/images/advspine/hero-main-1280.jpg"
+        srcset="/images/advspine/hero-main-800.jpg 800w, /images/advspine/hero-main-1280.jpg 1280w, /images/advspine/hero-main-1600.jpg 1600w"
+        sizes="100vw"
         alt={`${site.doctor} and Amanda Worsham, FNP-C, of ${site.name}`}
-        width="2560"
-        height="1600"
+        width="1600"
+        height="1000"
         fetchpriority="high"
         decoding="async"
         class="hero-photo block aspect-[4/3] w-full object-cover object-[78%_bottom] sm:aspect-[16/9] sm:object-[80%_bottom] lg:aspect-auto xl:h-full xl:object-[right_bottom]"

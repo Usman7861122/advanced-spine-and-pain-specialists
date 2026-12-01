@@ -1,7 +1,8 @@
 ---
 import { site, services, nav, locations, affiliations } from '@data/site';
 const year = new Date().getFullYear();
-const quickLinks = nav.filter((n) => !n.mega);
+// Every main page, including the Treatments, Conditions and Locations hubs (the header menu opens them with a script).
+const quickLinks = nav;
 ---
 
 <footer class="bg-ink text-white">
@@ -41,7 +42,7 @@ const quickLinks = nav.filter((n) => !n.mega);
         Interventional pain management in The Woodlands and Liberty, Texas. Led by Dr. Andrew M. Khoury, board-certified in
         anesthesiology and interventional pain management.
       </p>
-      <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-white/50">
+      <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-white/60">
         <span class="eyebrow w-full">Affiliated with</span>
         {affiliations.map((a) => (
           <a href={a.url} target="_blank" rel="noopener" aria-label={`${a.name} (opens in a new tab)`} class="inline-flex h-12 items-center rounded-sm bg-white px-3 transition-transform hover:-translate-y-0.5">
@@ -81,7 +82,7 @@ const quickLinks = nav.filter((n) => !n.mega);
     </div>
 
     <div class="md:col-span-2">
-      <p class="eyebrow text-white/40">Navigate</p>
+      <p class="eyebrow text-white/60">Navigate</p>
       <ul class="mt-5 space-y-3">
         {quickLinks.map((l) => (
           <li><a href={l.href} class="footer-link link-underline">{l.label}</a></li>
@@ -90,7 +91,7 @@ const quickLinks = nav.filter((n) => !n.mega);
     </div>
 
     <div class="md:col-span-3">
-      <p class="eyebrow text-white/40">Treatments</p>
+      <p class="eyebrow text-white/60">Treatments</p>
       <ul class="mt-5 space-y-3">
         {services.map((s) => (
           <li><a href={`/services/${s.slug}/`} class="footer-link link-underline">{s.title}</a></li>
@@ -99,7 +100,7 @@ const quickLinks = nav.filter((n) => !n.mega);
     </div>
 
     <div class="md:col-span-3">
-      <p class="eyebrow text-white/40">Visit</p>
+      <p class="eyebrow text-white/60">Visit</p>
       <address class="mt-5 not-italic text-[0.95rem] leading-relaxed text-white/70">
         {locations.map((l) => (
           <a href={`/locations/${l.slug}/`} class="footer-link mb-4 block">
@@ -109,7 +110,7 @@ const quickLinks = nav.filter((n) => !n.mega);
         ))}
         <a href={site.phoneHref} class="footer-link link-underline block">{site.phone}</a>
       </address>
-      <p class="eyebrow mt-8 text-white/40">Patients</p>
+      <p class="eyebrow mt-8 text-white/60">Patients</p>
       <ul class="mt-4 space-y-2">
         <li><a href={site.portalUrl} target="_blank" rel="noopener" class="footer-link link-underline">Patient portal</a></li>
         {site.forms.map((f) => (
@@ -120,7 +121,7 @@ const quickLinks = nav.filter((n) => !n.mega);
   </div>
 
   <div class="border-t border-line-dark">
-    <div class="container-x flex flex-col gap-3 py-6 text-[0.8rem] text-white/40 md:flex-row md:items-center md:justify-between">
+    <div class="container-x flex flex-col gap-3 py-6 text-[0.8rem] text-white/60 md:flex-row md:items-center md:justify-between">
       <p>© {year} {site.name}. All rights reserved.</p>
       <div class="flex gap-6">
         <a href="/privacy/" class="hover:text-white transition-colors">Privacy policy</a>

@@ -1,0 +1,53 @@
+---
+/** "When to see a pain specialist" and "What your first visit looks like" (plain text lists). */
+import { conditionGuides, firstVisitSteps, site } from '@data/site';
+
+interface Props {
+  slug: string;
+  /** e.g. "back pain" */
+  topic: string;
+}
+const { slug, topic } = Astro.props;
+const guide = conditionGuides[slug];
+---
+
+{
+  guide && (
+    <section class="section-y border-t border-line">
+      <div class="container-x grid gap-12 lg:grid-cols-12 lg:gap-16">
+        <div class="lg:col-span-6">
+          <p class="eyebrow gold-rule text-gold">When to see a specialist</p>
+          <h2 class="display mt-5 text-display-md text-ink">When to see a pain specialist for {topic}</h2>
+          <p class="mt-6 leading-relaxed">Think about making an appointment if any of these sound like you:</p>
+          <ul class="mt-4 divide-y divide-line border-y border-line">
+            {guide.signs.map((t) => (
+              <li class="flex gap-3 py-3 text-[0.98rem] leading-snug">
+                <span aria-hidden="true" class="mt-2.5 h-px w-4 shrink-0 bg-gold" />
+                {t}
+              </li>
+            ))}
+          </ul>
+          {guide.urgent && (
+            <p class="mt-6 leading-relaxed">
+              <strong class="font-medium text-ink">Go to the emergency room or call 911 right away</strong> if you have sudden weakness, loss of control of your bladder or bowels,
+              numbness in your groin or inner thighs, fever with back pain, or pain after a serious injury.
+            </p>
+          )}
+        </div>
+        <div class="lg:col-span-6">
+          <p class="eyebrow gold-rule text-gold">First visit</p>
+          <h2 class="display mt-5 text-display-md text-ink">What your first visit looks like</h2>
+          <ol class="mt-6 space-y-4">
+            {firstVisitSteps.map((t, i) => (
+              <li class="flex gap-4 leading-relaxed">
+                <span class="display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-[1.05rem] text-gold-light">{i + 1}</span>
+                <span class="pt-1">{t}</span>
+              </li>
+            ))}
+          </ol>
+          <p class="mt-6 leading-relaxed">To book, call <a href={site.phoneHref} class="font-medium text-ink underline decoration-gold underline-offset-4 hover:text-gold">{site.phone}</a> or use the contact page.</p>
+        </div>
+      </div>
+    </section>
+  )
+}

@@ -38,7 +38,7 @@ import { services, images } from '@data/site';
 
     <ul class="grid gap-px overflow-hidden rounded-sm bg-line-dark sm:grid-cols-2 lg:col-span-8">
       {services.map((s, i) => (
-        <Reveal client:visible as="li" delay={(i % 2) * 0.08} className="bg-ink">
+        <li class="h-full"><Reveal client:visible delay={(i % 2) * 0.08} className="h-full bg-ink">
           <a
             href={`/services/${s.slug}/`}
             class="spot card-line group flex h-full flex-col justify-between p-8 transition-colors duration-300 hover:bg-ink-soft md:p-10"
@@ -55,7 +55,7 @@ import { services, images } from '@data/site';
               <Icon name="arrow" class="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
             </span>
           </a>
-        </Reveal>
+        </Reveal></li>
       ))}
     </ul>
     </div>

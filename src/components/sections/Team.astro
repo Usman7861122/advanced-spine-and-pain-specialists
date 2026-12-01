@@ -24,7 +24,7 @@ const { full = false } = Astro.props;
 
     <ul class="mx-auto mt-16 grid max-w-4xl gap-6 md:grid-cols-2 lg:gap-8">
       {team.map((p, i) => (
-        <Reveal client:visible as="li" delay={i * 0.08} className="h-full">
+        <li class="h-full"><Reveal client:visible delay={i * 0.08} className="h-full h-full">
           <article class="card-line group flex h-full flex-col overflow-hidden border border-line bg-porcelain transition-colors duration-500 hover:bg-white">
             <div class="img-zoom aspect-[4/5] overflow-hidden bg-ink">
               <img src={p.photo} alt={p.name} loading="lazy" decoding="async" class="h-full w-full object-cover object-top" />
@@ -39,7 +39,7 @@ const { full = false } = Astro.props;
               </a>
             </div>
           </article>
-        </Reveal>
+        </Reveal></li>
       ))}
     </ul>
     <div class="mt-12 text-center">
